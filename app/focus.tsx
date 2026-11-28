@@ -165,10 +165,15 @@ export default function FocusMode() {
         container: '#0f172a',
         text: '#f8fafc',
         mutedText: '#94a3b8',
-        primaryButton: ['#2563eb', '#132138ff'],
+        // Play/pause: the same quiet slate-blue as Home's calendar/profile
+        // buttons (fill a touch lighter so it reads as the primary action
+        // next to the exit button). Second value is the dimmed state once
+        // the session settles.
+        primaryButton: ['#2a4d73', '#132138ff'],
+        playIconColor: ['#c3d4ee', '#a0b4bcff'],
         secondaryButton: '#122035ff',
         successButton: '#10b981',
-        buttonBorder: ['#2563eb', '#273241ff'],
+        buttonBorder: ['#2a4d73', '#273241ff'],
         iconColor: ['#ffffff', '#a0b4bcff'],
         blurOverlay: ["#00000088", "#00000000"],
         blurOverlayBottom: ["#00000000", "#00000064"],
@@ -178,10 +183,12 @@ export default function FocusMode() {
         container: '#ffffffb2',
         text: '#1e293bb9',
         mutedText: '#64748b',
-        primaryButton: ['#96a9f5ff', '#d1d1d1ff'],
+        // Light mode matches Home's buttons: pale blue fill, periwinkle icon.
+        primaryButton: ['#e9effa', '#d1d1d1ff'],
+        playIconColor: ['#7493d7', '#7b7b7bff'],
         secondaryButton: '#d1d1d1ff',
         successButton: '#34d399',
-        buttonBorder: ['#3b82f6', '#cbd5e1'],
+        buttonBorder: ['#c7d4ee', '#cbd5e1'],
         iconColor: ['#ffffffff', '#7b7b7bff'],
         blurOverlay: ["#ffffff88", "#ffffff00"],
         blurOverlayBottom: ["#ffffff00", "#ffffff64"],
@@ -226,6 +233,14 @@ export default function FocusMode() {
       borderWidth,
     };
   });
+
+  const animatedPlayIconStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      buttonColorProgress.value,
+      [0, 1],
+      themeColors.playIconColor
+    ),
+  }));
 
   const animatedIconStyle = useAnimatedStyle(() => {
     const color = interpolateColor(
@@ -340,7 +355,7 @@ export default function FocusMode() {
                   <AnimatedFeather
                     name={isRunning ? 'pause' : 'play'}
                     size={24}
-                    style={animatedIconStyle}
+                    style={animatedPlayIconStyle}
                   />
                 </Animated.View>
               </Pressable>

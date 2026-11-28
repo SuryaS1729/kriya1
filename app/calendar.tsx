@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -19,9 +19,10 @@ import {
   toDateId,
 } from '@marceloterreiro/flash-calendar';
 import { useFocusEffect, router } from 'expo-router';
+import { FlashList } from '@shopify/flash-list';
 import { create } from 'zustand';
 import { PressableScale } from 'pressto';
-import Animated, { Easing, FadeOut, interpolate, Keyframe, LinearTransition, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeOut, interpolate, Keyframe, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
 import { useKriya } from '../lib/store';
 import {
@@ -156,10 +157,6 @@ function useFastCalendar({
 }
 
 /** First day of the month containing `date`, as a date id. */
-// Same reflow as Home/Add: a completed task slides to its new spot after
-// the linger delay, a deleted row's gap closes. A day's list is short, so a
-// plain FlatList is fine here (FlashList doesn't support layout animations).
-const ROW_REFLOW = LinearTransition.duration(150).easing(Easing.bezier(0.77, 0, 0.175, 1));
 const MONTH_LABEL_SHIFT = 28;
 const MONTH_LABEL_DURATION = 340;
 const MONTH_LABEL_EASING = Easing.bezier(0.23, 1, 0.32, 1);
@@ -798,10 +795,9 @@ const TasksSection = React.memo(function TasksSection({ isDarkMode, onWriteForTo
         </Text>
       </View>
 
-      <Animated.FlatList
+      <FlashList
         style={styles.taskListView}
         data={orderedTasks}
-        itemLayoutAnimation={ROW_REFLOW}
         keyExtractor={(item) => `calendar-task-${item.id}`}
         contentContainerStyle={[
           styles.taskList,
@@ -904,24 +900,35 @@ export default function CalendarScreen() {
   const loadTasks = useCalendarTaskStore((s) => s.loadTasks);
   const resetToToday = useCalendarTaskStore((s) => s.resetToToday);
 
-  // Every visit opens on today's month and date.
-  useEffect(() => {
+  // Every visit opens on today's month and date, with fresh tasks — before
+  // the first paint. The store outlives the screen, so without this the
+  // first frame shows the previous visit's date/tasks and then they jump
+  // into place once the reload lands. The query is sync and only covers
+  // three months, so it doesn't delay opening noticeably.
+  const hasLoadedOnMount = useRef(false);
+  useLayoutEffect(() => {
     resetToToday();
-  }, [resetToToday]);
+    loadTasks();
+    hasLoadedOnMount.current = true;
+  }, [resetToToday, loadTasks]);
 
-  // Focus also fires on first mount, so this is the only load: on open and
-  // on returning from Add / task details. Deferred a frame so the screen
-  // paints first.
+  // Reload on returning from Add / task details. Focus also fires on first
+  // mount, which the layout effect above already covered.
   useFocusEffect(
     useCallback(() => {
-      const id = requestAnimationFrame(loadTasks);
-      return () => cancelAnimationFrame(id);
+      if (hasLoadedOnMount.current) {
+        hasLoadedOnMount.current = false;
+        return;
+      }
+      loadTasks();
     }, [loadTasks])
   );
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <StatusBar hidden= {true} />
+      {/* Shown (same as Home) rather than hidden: hiding it can change the
+          top safe-area inset mid-transition, shifting the layout. */}
+      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
 
       <LinearGradient
         colors={isDarkMode ? ['#031d31e7', '#000000ff'] : ['#ffffffff', '#f0f2f8ff']}

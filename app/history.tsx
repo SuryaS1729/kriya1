@@ -1063,7 +1063,9 @@ export default function History() {
 
   return (
     <View style={[styles.container, !isDarkMode && styles.lightContainer]}>
-      <StatusBar hidden= {true} />
+      {/* Shown (same as Home) rather than hidden: toggling it on navigation
+          can shift the top safe-area inset mid-transition and stutter. */}
+      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
       {/* BlurBackground */}
       <BlurBackground />
 

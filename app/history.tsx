@@ -11,6 +11,7 @@ import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import * as Notifications from 'expo-notifications';
 import { NativeTimeDialog } from '../components/NativeTimeDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { PhotoOptionsSheet } from '../components/PhotoOptionsSheet';
 import { StatusBar } from 'expo-status-bar';
 import Animated, {
   useReducedMotion,
@@ -35,6 +36,88 @@ import {
   invalidateTranslationCache,
   type TranslationLanguageCode,
 } from '../lib/translationService';
+import { pickProfilePhoto, removeProfilePhoto, useProfilePhotoUri } from '../lib/profilePhoto';
+
+
+// Optional profile photo. Shown here and as the home-screen icon that opens
+// this page; with no photo both fall back to the default user icon.
+function ProfilePhoto() {
+  const isDarkMode = useKriya(s => s.isDarkMode);
+  const photoUri = useProfilePhotoUri();
+  const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const choose = async () => {
+    setBusy(true);
+    try {
+      if (await pickProfilePhoto()) taskCompleteHaptic();
+    } catch (err) {
+      console.warn('[ProfilePhoto] Saving photo failed:', err);
+      errorHaptic();
+      showAppToast({ type: 'error', text1: 'Could not save photo', duration: 2500, position: 'bottom' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // With a photo set, tapping offers change/remove; otherwise go straight to the gallery.
+  const onPress = () => {
+    if (busy) return;
+    buttonPressHaptic();
+    if (!photoUri) {
+      void choose();
+      return;
+    }
+    setMenuOpen(true);
+  };
+
+  const accent = isDarkMode ? '#9db5daff' : '#7493d7ff';
+
+  return (
+    <View style={styles.profileWrap}>
+      <Pressable
+        onPress={onPress}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityLabel={photoUri ? 'Profile photo options' : 'Add profile photo'}
+      >
+        <View style={[styles.profileCircle, { backgroundColor: isDarkMode ? '#16283d' : '#e9effa' }]}>
+          {photoUri ? (
+            <Image source={{ uri: photoUri }} style={styles.profileImage} contentFit="cover" transition={150} />
+          ) : (
+            <Feather name="user" size={40} color={accent} />
+          )}
+          {busy && (
+            <View style={styles.profileBusy}>
+              <ActivityIndicator color="#fff" />
+            </View>
+          )}
+        </View>
+        <View style={[styles.profileBadge, { backgroundColor: isDarkMode ? '#2a4466' : '#7493d7ff', borderColor: isDarkMode ? '#0b1320' : '#fff' }]}>
+          <Feather name={photoUri ? 'edit-2' : 'plus'} size={14} color="#fff" />
+        </View>
+      </Pressable>
+      {!photoUri && (
+        <Text style={[styles.profileAction, { color: isDarkMode ? '#94a3b8' : '#64748b' }]}>Add a photo</Text>
+      )}
+
+      <PhotoOptionsSheet
+        visible={menuOpen}
+        isDarkMode={isDarkMode}
+        onDismiss={() => setMenuOpen(false)}
+        onChange={() => {
+          setMenuOpen(false);
+          void choose();
+        }}
+        onRemove={() => {
+          setMenuOpen(false);
+          deleteHaptic();
+          void removeProfilePhoto();
+        }}
+      />
+    </View>
+  );
+}
 
 
 // Translation Settings Component
@@ -1046,6 +1129,8 @@ export default function History() {
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false}>
+          <ProfilePhoto />
+
           {/* Gita Progress */}
           <GitaProgress position={gitaPosition} />
 
@@ -1074,6 +1159,44 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#000',
+  },
+  profileWrap: {
+    alignItems: 'center',
+    marginBottom: 24,
+    gap: 10,
+  },
+  profileCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileImage: {
+    width: '100%',
+    height: '100%',
+  },
+  profileBusy: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileAction: {
+    fontSize: 13,
+    fontWeight: '500',
   },
   lightContainer: {
     backgroundColor: '#fff',

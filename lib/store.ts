@@ -109,6 +109,11 @@ interface KriyaState {
   downloadedTranslations: TranslationDisplayLanguage[];
   setDownloadedTranslations: (languages: TranslationDisplayLanguage[]) => void;
 
+  // Optional profile photo. File name only (inside documentDirectory/profile/),
+  // because the absolute iOS container path changes between app updates.
+  profilePhotoName: string | null;
+  setProfilePhotoName: (name: string | null) => void;
+
   // Notification properties
   notificationsEnabled: boolean;
   reminderTime: { hour: number; minute: number };
@@ -233,6 +238,9 @@ export const useKriya = create<KriyaState>()(
       setTranslationLanguage: (translationLanguage) => set({ translationLanguage }),
       downloadedTranslations: [],
       setDownloadedTranslations: (downloadedTranslations) => set({ downloadedTranslations }),
+
+      profilePhotoName: null,
+      setProfilePhotoName: (profilePhotoName) => set({ profilePhotoName }),
 
       init: () => {
         if (!isDbReady()) {
@@ -514,6 +522,7 @@ export const useKriya = create<KriyaState>()(
         reminderTime: state.reminderTime,
         translationLanguage: state.translationLanguage,
         downloadedTranslations: state.downloadedTranslations,
+        profilePhotoName: state.profilePhotoName,
 
         // Don't persist notification token
       }),

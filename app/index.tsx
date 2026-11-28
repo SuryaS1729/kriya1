@@ -2,6 +2,8 @@
 import { Link, router,useFocusEffect } from 'expo-router';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View, Pressable, ScrollView, TouchableOpacity } from 'react-native';
+import { Image } from 'expo-image';
+import { useProfilePhotoUri } from '../lib/profilePhoto';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -317,6 +319,7 @@ export default function Home() {
   const remove    = useKriya(s => s.removeTask);
   const getTasksForDay = useKriya(s => s.getTasksForDay);
   const isDarkMode = useKriya(s => s.isDarkMode);
+  const profilePhotoUri = useProfilePhotoUri();
   const hasCompletedOnboarding = useKriya(s => s.hasCompletedOnboarding);
   const hasHydrated = useKriya(s => s.hasHydrated);
   const refresh   = useKriya(s => s.refresh);
@@ -797,8 +800,12 @@ export default function Home() {
             </Link>
             <Link href="/history" asChild>
               <TouchableOpacity activeOpacity={0.8} onPress={() => buttonPressHaptic()}>
-                <View style={[styles.profileButton, { backgroundColor: isDarkMode ? '#16283d' : '#e9effa' }]}>
-                  <Feather name='user' size={20} color={isDarkMode ? "#9db5daff" : "#7493d7ff"} />
+                <View style={[styles.profileButton, { backgroundColor: isDarkMode ? '#16283d' : '#e9effa', overflow: 'hidden' }]}>
+                  {profilePhotoUri ? (
+                    <Image source={{ uri: profilePhotoUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  ) : (
+                    <Feather name='user' size={20} color={isDarkMode ? "#9db5daff" : "#7493d7ff"} />
+                  )}
                 </View>
               </TouchableOpacity>
             </Link>

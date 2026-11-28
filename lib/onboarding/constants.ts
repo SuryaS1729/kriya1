@@ -92,8 +92,8 @@ export type FeatureStep = {
 
 export type ReminderStep = {
   type: 'reminder';
+  eyebrow?: string;
   title: string;
-  description: string;
 };
 
 export type OnboardingStep = FeatureStep | ReminderStep;
@@ -123,8 +123,7 @@ export const onboardingSteps: OnboardingStep[] = [
   },
   {
     type: 'reminder',
-    title: 'When do you start your day?',
-    description:
-      "Set a time for a gentle daily reminder to plan your tasks and stay on track. We'll ask for notification permission when you tap Set Reminder — or tap Skip to skip reminders entirely.",
+    eyebrow: "There's a lot more to explore",
+    title: 'Before we begin, when do you start your day?',
   },
 ];

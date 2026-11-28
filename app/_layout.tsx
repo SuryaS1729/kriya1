@@ -14,6 +14,15 @@ import * as SystemUI from 'expo-system-ui';
 import { hideSplash, SPLASH_BACKGROUND } from '../lib/splash';
 import { useStartupStatus } from '../lib/startupStatus';
 import StartupScreen from '../components/StartupScreen';
+import { PressablesConfig } from 'pressto';
+import { Easing } from 'react-native-reanimated';
+
+// Press feedback for every pressto pressable in the app: tens of times a
+// day, so near-imperceptible — 120ms on a strong ease-out, 3% scale.
+// Module scope so the provider's memoized value stays stable.
+const PRESS_ANIMATION = { duration: 120, easing: Easing.bezier(0.23, 1, 0.32, 1) };
+const PRESS_CONFIG = { minScale: 0.97 };
+const PRESS_DEFAULT_PROPS = { rippleColor: 'transparent' };
 
 // Safety net: never leave the splash up if startup stalls.
 const SPLASH_MAX_MS = 6000;
@@ -214,6 +223,12 @@ export default function Root() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <PressablesConfig
+        animationType="timing"
+        animationConfig={PRESS_ANIMATION}
+        config={PRESS_CONFIG}
+        defaultProps={PRESS_DEFAULT_PROPS}
+      >
       <SafeAreaProvider>
       <SQLiteProvider key={attempt} databaseName={DB_NAME} onInit={onInit} onError={onDbError}>
         <Stack screenOptions={{ headerShown: false }}>
@@ -232,6 +247,7 @@ export default function Root() {
       </SQLiteProvider>
       <AppToastHost />
     </SafeAreaProvider>
+      </PressablesConfig>
     </GestureHandlerRootView>
   );
 }

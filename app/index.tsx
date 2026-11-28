@@ -1,7 +1,7 @@
 // app/index.tsx
-import { Link, router,useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { FlatList, StyleSheet, Text, View, Pressable, ScrollView, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, Pressable, ScrollView, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import { useProfilePhotoUri } from '../lib/profilePhoto';
 import Animated, {
@@ -36,6 +36,16 @@ import {
 
 const AnimatedIonicons = Animated.createAnimatedComponent(Ionicons);
 const ALL_TASK_REORDER_DELAY_MS = 320;
+// Rows reflow (completed task sinks, deleted row's gap closes) — but never
+// fade in on mount: FlatList recycles rows, so `entering` would replay on
+// scroll, and the user sees this list all day. Module scope: builders made
+// in render are rebuilt on every render.
+const ROW_REFLOW = LinearTransition.duration(200).easing(Easing.bezier(0.77, 0, 0.175, 1));
+// Shloka card text fade (language swap / newly unlocked shloka). Same
+// physics as the original `withSpring(1)`: Reanimated's default gentle,
+// critically damped spring (mass 4, stiffness 900, damping 120) — a soft
+// start that settles in ~450ms. Opacity only, so it survives reduced motion.
+const SHLOKA_CONTENT_ENTER = FadeIn.springify().mass(4).stiffness(900).damping(120);
 
 const SlowSpinningSun = ({ color, size = 48 }: { color: string; size?: number }) => {
   const rotation = useSharedValue(0);
@@ -142,7 +152,6 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
   const isDarkMode = useKriya(s => s.isDarkMode);
   const language = useKriya(s => s.language);
   const [showTranslation, setShowTranslation] = useState(false);
-  const fade = useSharedValue(0);
   const toggleScale = useSharedValue(1);
 
   const { index: shlokaIndex, data: shloka } = ready ? getShloka() : { index: 0, data: null as any };
@@ -155,32 +164,11 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
     });
   }, [shlokaIndex]);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      if (!ready) return;
-      fade.set(0);
-      fade.set(withSpring(1));
-    }, [ready, fade])
-  );
-
-  useEffect(() => {
-    if (!ready || shlokaIndex < 0) return;
-    fade.set(0);
-    fade.set(withSpring(1));
-  }, [ready, shlokaIndex, fade, showTranslation]);
-
-  React.useEffect(() => {
-    return () => {
-      fade.set(0);
-    };
-  }, [fade]);
-
-  const fadeStyle = useAnimatedStyle(() => ({
-    opacity: fade.value,
-  }));
-
+  // Deliberately kept as-is: a quick stiff-spring "kick" on release —
+  // dip fast, then pop back with a little overshoot. It gives this pill a
+  // physical, button-like feel that the subtle app-wide press doesn't.
   const toggleButtonStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: toggleScale.value }],
+    transform: [{ scale: toggleScale.get() }],
   }));
 
   const handleTogglePress = useCallback(() => {
@@ -238,7 +226,14 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
         </View>
 
         <View style={styles.shlokaContentContainer}>
-          <Animated.View style={[fadeStyle, styles.contentSection]}>
+          {/* Keyed so a language swap or a newly unlocked shloka remounts and
+              fades in from 0 — no flash of the new text at full opacity.
+              Returning to Home doesn't remount, so it doesn't re-fade. */}
+          <Animated.View
+            key={`${shlokaIndex}-${showTranslation ? 'en' : 'sa'}`}
+            entering={SHLOKA_CONTENT_ENTER}
+            style={styles.contentSection}
+          >
             {showTranslation ? (
               <ScrollView
                 style={styles.scrollContainer}
@@ -277,7 +272,7 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
       <View style={styles.toggleButtonRow}>
         <View style={styles.leftSpacer} />
 
-        <TouchableOpacity onPress={handleTogglePress} activeOpacity={1}>
+        <TouchableOpacity onPress={handleTogglePress} activeOpacity={1} accessibilityRole="button">
           <Animated.View style={[
             styles.toggleButton,
             { backgroundColor: isDarkMode ? '#4b556365' : '#ffffffff' },
@@ -292,12 +287,13 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
           </Animated.View>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <PressableScale
           onPress={() => {
             buttonPressHaptic();
             openShlokaDetail();
           }}
-          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Open shloka"
         >
           <View style={[
             styles.descButton,
@@ -305,7 +301,7 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
           ]}>
             <Feather name="book-open" size={16} color={isDarkMode ? "#f9fafb" : "#000000ff"} />
           </View>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
     </View>
   );
@@ -478,33 +474,23 @@ export default function Home() {
     });
   }, []);
   const renderItem = useCallback(({ item }: { item: Task }) => (
-    <Animated.View
-      entering={FadeIn.duration(90)}
-      layout={LinearTransition.duration(100)}
-    >
-      <TaskRow
-        item={item}
-        isDarkMode={isDarkMode}
-        onToggle={onToggle}
-        onRemove={onRemove}
-        onOpenDetails={onOpenDetails}
-      />
-    </Animated.View>
+    <TaskRow
+      item={item}
+      isDarkMode={isDarkMode}
+      onToggle={onToggle}
+      onRemove={onRemove}
+      onOpenDetails={onOpenDetails}
+    />
   ), [isDarkMode, onToggle, onRemove, onOpenDetails]);
 
   const renderAllTaskItem = useCallback(({ item }: { item: Task }) => (
-    <Animated.View
-      entering={FadeIn.duration(90)}
-      layout={LinearTransition.duration(100)}
-    >
-      <TaskRow
-        item={item}
-        isDarkMode={isDarkMode}
-        onToggle={onToggleAllTask}
-        onRemove={onRemoveAllTask}
-        onOpenDetails={onOpenDetails}
-      />
-    </Animated.View>
+    <TaskRow
+      item={item}
+      isDarkMode={isDarkMode}
+      onToggle={onToggleAllTask}
+      onRemove={onRemoveAllTask}
+      onOpenDetails={onOpenDetails}
+    />
   ), [isDarkMode, onToggleAllTask, onRemoveAllTask, onOpenDetails]);
 
   const keyExtractor = useCallback((item: Task) => `task-${item.id}`, []);
@@ -621,18 +607,13 @@ export default function Home() {
   }, [pendingTaskDelete, remove, refresh]);
 
   const renderYesterdayItem = useCallback(({ item }: { item: Task }) => (
-    <Animated.View
-      entering={FadeIn.duration(90)}
-      layout={LinearTransition.duration(100)}
-    >
-      <TaskRow
-        item={item}
-        isDarkMode={isDarkMode}
-        onToggle={onToggleYesterdayTask}
-        onRemove={onRemoveYesterday}
-        onOpenDetails={onOpenDetails}
-      />
-    </Animated.View>
+    <TaskRow
+      item={item}
+      isDarkMode={isDarkMode}
+      onToggle={onToggleYesterdayTask}
+      onRemove={onRemoveYesterday}
+      onOpenDetails={onOpenDetails}
+    />
   ), [isDarkMode, onToggleYesterdayTask, onRemoveYesterday, onOpenDetails]);
 
   const yesterdayKeyExtractor = useCallback((item: Task) => `yesterday-task-${item.id}`, []);
@@ -649,8 +630,9 @@ export default function Home() {
           </Text>
           <View style={[styles.yesterdayDivider, { backgroundColor: isDarkMode ? '#334155' : '#d1d5db' }]} />
         </View>
-        <FlatList
+        <Animated.FlatList
           data={sortedYesterdayTasks}
+          itemLayoutAnimation={ROW_REFLOW}
           renderItem={renderYesterdayItem}
           keyExtractor={yesterdayKeyExtractor}
           scrollEnabled={false}
@@ -769,7 +751,7 @@ export default function Home() {
         { backgroundColor: isDarkMode ? '#03233181' : '#ffffffff', paddingBottom: insets.bottom }
       ]}>
         <View style={styles.tasksHeader}>
-          <PressableScale onPress={handleFilterToggle} style={styles.filterToggle} hitSlop={8} rippleColor={"transparent"}>
+          <PressableScale onPress={handleFilterToggle} style={styles.filterToggle} hitSlop={8}>
             <Text style={[styles.h1, { color: isDarkMode ? '#d1d5db' : '#5a6173ff' }]}>
               {showAllTasks ? 'All Tasks' : "Today's Tasks"}
             </Text>
@@ -794,15 +776,26 @@ export default function Home() {
                 {language === 'en' ? 'EN' : 'తె'}
               </Text>
             </Pressable>*/}
-            <Link href="/calendar" asChild>
-              <TouchableOpacity activeOpacity={0.8} onPress={() => buttonPressHaptic()}>
+            <PressableScale
+              onPress={() => {
+                buttonPressHaptic();
+                router.push('/calendar');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Calendar"
+            >
                 <View style={[styles.profileButton, { backgroundColor: isDarkMode ? '#16283d' : '#e9effa' }]}>
                   <Ionicons name='calendar-outline' size={20} color={isDarkMode ? "#9db5daff" : "#7493d7ff"} />
                 </View>
-              </TouchableOpacity>
-            </Link>
-            <Link href="/history" asChild>
-              <TouchableOpacity activeOpacity={0.8} onPress={() => buttonPressHaptic()}>
+            </PressableScale>
+            <PressableScale
+              onPress={() => {
+                buttonPressHaptic();
+                router.push('/history');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Profile"
+            >
                 <View style={[styles.profileButton, { backgroundColor: isDarkMode ? '#16283d' : '#e9effa', overflow: 'hidden' }]}>
                   {profilePhotoUri ? (
                     <Image source={{ uri: profilePhotoUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
@@ -810,13 +803,13 @@ export default function Home() {
                     <Feather name='user' size={20} color={isDarkMode ? "#9db5daff" : "#7493d7ff"} />
                   )}
                 </View>
-              </TouchableOpacity>
-            </Link>
+            </PressableScale>
           </View>
         </View>
 
-        <FlatList
+        <Animated.FlatList
           data={showAllTasks ? sortedAllTasks : sortedTasks}
+          itemLayoutAnimation={ROW_REFLOW}
           renderItem={showAllTasks ? renderAllTaskItem : renderItem}
           keyExtractor={showAllTasks ? ((item: Task) => `all-task-${item.id}`) : keyExtractor}
           contentContainerStyle={styles.tasksList}
@@ -864,8 +857,14 @@ export default function Home() {
           )}
         />
 
-        <Link href="/add" asChild>
-          <TouchableOpacity onPress={() => buttonPressHaptic()} activeOpacity={0.7}>
+        <PressableScale
+          onPress={() => {
+            buttonPressHaptic();
+            router.push('/add');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Add a task"
+        >
             <View style={[styles.addTaskButton, {backgroundColor: isDarkMode ? '#1b293d91' : '#f9fafb'}]}>
             <View style={[styles.addTaskIcon, { backgroundColor: isDarkMode ? '#081623ff' : '#E6E6E6' }]}>
               <Feather name="plus" size={20} color={isDarkMode ? "#ffffffff" : "#606060"} />
@@ -874,8 +873,7 @@ export default function Home() {
               Add a task . . .
             </Text>
             </View>
-          </TouchableOpacity>
-        </Link>
+        </PressableScale>
       </View>
 
       <ConfirmDialog

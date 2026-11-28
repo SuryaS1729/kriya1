@@ -52,7 +52,6 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.0",
     "react-native-capture-view": "^0.1.0",
-    "react-native-ease": "^0.2.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-pager-view": "9.0.7",
     "react-native-pulsar": "^1.7.0",

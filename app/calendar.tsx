@@ -21,9 +21,8 @@ import {
 import { useFocusEffect, router } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { create } from 'zustand';
-import { EaseView } from 'react-native-ease';
 import { PressableScale } from 'pressto';
-import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { Easing, FadeOut, interpolate, Keyframe, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
 import { useKriya } from '../lib/store';
 import {
@@ -158,6 +157,14 @@ function useFastCalendar({
 }
 
 /** First day of the month containing `date`, as a date id. */
+const MONTH_LABEL_SHIFT = 28;
+const MONTH_LABEL_DURATION = 340;
+const MONTH_LABEL_EASING = Easing.bezier(0.23, 1, 0.32, 1);
+// The outgoing month fades in place (faster than the entry) while the new
+// one slides over it. Fade-only on exit because the exiting view keeps the
+// props from its last render, so it can't know the new direction.
+const MONTH_LABEL_EXIT = FadeOut.duration(160).easing(MONTH_LABEL_EASING);
+
 function monthIdFor(date: Date) {
   return toDateId(new Date(date.getFullYear(), date.getMonth(), 1));
 }
@@ -496,6 +503,37 @@ const CalendarSectionContent = ({ isDarkMode }: CalendarSectionProps) => {
 
   const calendarMonthId = useCalendarTaskStore((s) => s.monthId);
   const setMonth = useCalendarTaskStore((s) => s.setMonth);
+  const reducedMotion = useReducedMotion();
+
+  // Which way the month moved, so the label slides in from that side.
+  // Derived during render (React's "adjust state on prop change" pattern);
+  // month ids are YYYY-MM-DD, so string order is date order.
+  const [prevMonthId, setPrevMonthId] = useState(calendarMonthId);
+  const [monthDirection, setMonthDirection] = useState<1 | -1>(1);
+  if (prevMonthId !== calendarMonthId) {
+    setMonthDirection(calendarMonthId > prevMonthId ? 1 : -1);
+    setPrevMonthId(calendarMonthId);
+  }
+
+  // Spatial consistency: next month enters from the right, the previous one
+  // from the left. Small offset, no scale, strong ease-out — a chevron tap
+  // is a frequent, finger-less change. Reduced motion keeps only the fade.
+  // Keyed remount (key={calendarMonthId}) is what replays it per month.
+  const monthLabelEnter = useMemo(
+    () =>
+      new Keyframe({
+        0: {
+          opacity: 0,
+          transform: [{ translateX: reducedMotion ? 0 : monthDirection * MONTH_LABEL_SHIFT }],
+        },
+        100: {
+          opacity: 1,
+          transform: [{ translateX: 0 }],
+          easing: MONTH_LABEL_EASING,
+        },
+      }).duration(MONTH_LABEL_DURATION),
+    [monthDirection, reducedMotion],
+  );
   const [todayDateId, setTodayDateId] = useState(() => toDateId(new Date()));
 
   const accent = isDarkMode ? '#056c99' : '#7493d7';
@@ -565,16 +603,11 @@ const CalendarSectionContent = ({ isDarkMode }: CalendarSectionProps) => {
 
         <View style={styles.monthHeaderStack}>
           <View style={styles.monthLabelSlot}>
-            <EaseView
-              key={calendarMonthId}
-              initialAnimate={{ opacity: 0, translateX: 0, scale: 0.8 }}
-              animate={{ opacity: 1, translateX: 0, scale: 1 }}
-              transition={{ type: 'spring', damping: 15, stiffness: 100, mass: 1}}
-            >
+            <Animated.View key={calendarMonthId} entering={monthLabelEnter} exiting={MONTH_LABEL_EXIT}>
               <Text style={[styles.monthLabel, { color: isDarkMode ? '#e5e7eb' : '#1e293b' }]}>
                 {fromDateId(calendarMonthId).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
               </Text>
-            </EaseView>
+            </Animated.View>
           </View>
         </View>
       </View>

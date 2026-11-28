@@ -11,8 +11,6 @@ import {
   TextInput,
   type TextInputInstance,
   View,
-  FlatList,
-  TouchableOpacity
 } from 'react-native';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { NativeDateDialog } from '../components/NativeDateDialog';
@@ -35,8 +33,9 @@ import Animated, {
   withSpring,
   interpolate,
   LinearTransition,
-  FadeInDown,
-  ZoomIn
+  Easing,
+  Keyframe,
+  ReduceMotion,
 } from 'react-native-reanimated';
 import { useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -49,6 +48,21 @@ import { PressableScale } from 'pressto';
 // Create animated Feather component
 const AnimatedFeather = Animated.createAnimatedComponent(Feather);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+// Rows reflow when completed/deleted, but never fade in on mount (FlatList
+// recycles rows, so `entering` would replay on scroll). Module scope so the
+// builder isn't rebuilt every render.
+const ROW_REFLOW = LinearTransition.duration(200).easing(Easing.bezier(0.77, 0, 0.175, 1));
+
+// Help card: nothing appears from nothing — start at 0.95 + transparent
+// (ZoomIn started at scale 0). The Modal's own fade carries the backdrop;
+// reduced motion skips the scale and leaves just that fade.
+const HELP_CARD_ENTER = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.95 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.bezier(0.23, 1, 0.32, 1) },
+})
+  .duration(200)
+  .reduceMotion(ReduceMotion.System);
 
 const DETAILS_HINT_OPENS_KEY = 'kriya-task-details-opens';
 const DETAILS_HINT_DISMISSED_KEY = 'kriya-task-details-hint-dismissed';
@@ -417,10 +431,8 @@ export default function Add() {
     setText('');
   };
 
-  const renderItem = ({ item, index }: { item: Task; index: number }) => (
-    <AnimatedPressable
-      entering={FadeInDown.duration(100).delay(Math.min(index, 3) * 6)}
-      layout={LinearTransition.duration(100)}
+  const renderItem = ({ item }: { item: Task }) => (
+    <Pressable
       onPress={() => {
         selectionHaptic(); // Add haptic feedback
         const next = !item.completed;
@@ -501,7 +513,7 @@ export default function Add() {
           color={isDarkMode ? '#4b5563' : '#cbd5e1'}
         />
       </Pressable>
-    </AnimatedPressable>
+    </Pressable>
   );
 
   return (
@@ -544,9 +556,9 @@ export default function Add() {
             </Text>
           </View>
 
-          <FlatList
-          
+          <Animated.FlatList
             data={orderedTasks}
+            itemLayoutAnimation={ROW_REFLOW}
             keyExtractor={t => String(t.id)}
             renderItem={renderItem}
             ItemSeparatorComponent={() => <View style={[styles.sep, { backgroundColor: isDarkMode ? '#1a2535ff' : '#f1f5f9' }]} />}
@@ -727,7 +739,7 @@ export default function Add() {
               paddingBottom: 8
             }
           ]}>
-            <TouchableOpacity activeOpacity={0.8} onPress={addAndStay}>
+            <PressableScale onPress={addAndStay} accessibilityRole="button" accessibilityLabel={editingId != null ? 'Save task' : 'Add task'}>
               <View style={[
                 styles.addTaskIcon,
                 { backgroundColor: isDarkMode ? '#0a3a4bff' : '#ebebebff' }
@@ -739,7 +751,7 @@ export default function Add() {
                   style={animatedIconStyle}
                 />
               </View>
-            </TouchableOpacity>
+            </PressableScale>
             <TextInput
               ref={inputRef}
               autoFocus
@@ -792,7 +804,7 @@ export default function Add() {
           {/* Nested pressable swallows taps so interacting with the card
               doesn't dismiss the modal — only the backdrop does. */}
           <AnimatedPressable
-            entering={ZoomIn.duration(180)}
+            entering={HELP_CARD_ENTER}
             onPress={() => {}}
             style={[
               styles.helpModalCard,

@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from "@react-native-vector-icons/feather/static";
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableScale } from 'pressto';
-import { EaseView } from 'react-native-ease';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -11,6 +10,7 @@ import Animated, {
   withTiming,
   withRepeat,
   withSequence,
+  cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
 
@@ -30,6 +30,7 @@ const EASE_GENTLE = Easing.bezier(0.33, 1, 0.68, 1);
 const EXIT_SLIDE_DURATION = 550;
 const EXIT_FADE_DURATION = 500;
 const REDUCED_EXIT_FADE_DURATION = 150;
+const CHEVRON_EASE = Easing.bezier(0.42, 0, 0.58, 1);
 
 type WelcomeScreenProps = {
   theme: Theme;
@@ -48,6 +49,29 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
   const cardTranslateY = useSharedValue(0);
   const cardOpacity = useSharedValue(1);
   const shimmerTranslateX = useSharedValue(-200);
+  const chevronTranslateY = useSharedValue(0);
+
+  // Chevron bob: 0 → 4px and back, forever. Same curve the old EaseView
+  // used ('easeInOut' = cubic-bezier(0.42, 0, 0.58, 1)).
+  React.useEffect(() => {
+    if (reducedMotion) {
+      cancelAnimation(chevronTranslateY);
+      chevronTranslateY.set(0);
+      return;
+    }
+    chevronTranslateY.set(
+      withRepeat(
+        withTiming(4, { duration: CHEVRON_BOUNCE_DURATION, easing: CHEVRON_EASE }),
+        -1,
+        true,
+      ),
+    );
+    return () => cancelAnimation(chevronTranslateY);
+  }, [chevronTranslateY, reducedMotion]);
+
+  const animatedChevronStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: chevronTranslateY.get() }],
+  }));
 
   React.useEffect(() => {
     // Reduced motion: no looping shimmer — the static button stands alone.
@@ -69,24 +93,24 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
 
   // ─── Animated styles ───────────────────────────────────────────
   const animatedTitleStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: titleTranslateY.value }],
-    opacity: titleOpacity.value,
+    transform: [{ translateY: titleTranslateY.get() }],
+    opacity: titleOpacity.get(),
   }));
 
   const animatedSubtitleStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: subtitleTranslateY.value }],
-    opacity: subtitleOpacity.value,
+    transform: [{ translateY: subtitleTranslateY.get() }],
+    opacity: subtitleOpacity.get(),
   }));
 
   const animatedCardStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: cardTranslateY.value }],
-    opacity: cardOpacity.value,
+    transform: [{ translateY: cardTranslateY.get() }],
+    opacity: cardOpacity.get(),
   }));
 
 
 
   const animatedShimmerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shimmerTranslateX.value }],
+    transform: [{ translateX: shimmerTranslateX.get() }],
   }));
 
   // ─── Handle "Begin the Journey" ────────────────────────────────
@@ -95,20 +119,20 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
 
     // Reduced motion: keep the opacity state change, drop all translation.
     if (reducedMotion) {
-      titleOpacity.value = withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION });
-      subtitleOpacity.value = withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION });
-      cardOpacity.value = withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION });
+      titleOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
+      subtitleOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
+      cardOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
       setTimeout(onBegin, REDUCED_EXIT_FADE_DURATION);
       return;
     }
 
     // Slide title up, subtitle up, card down — then notify parent.
-    titleTranslateY.value = withTiming(-200, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE });
-    titleOpacity.value = withTiming(0, { duration: EXIT_FADE_DURATION });
-    subtitleTranslateY.value = withTiming(-100, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE });
-    subtitleOpacity.value = withTiming(0, { duration: EXIT_FADE_DURATION });
-    cardTranslateY.value = withTiming(300, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE });
-    cardOpacity.value = withTiming(0, { duration: EXIT_FADE_DURATION });
+    titleTranslateY.set(withTiming(-200, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
+    titleOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
+    subtitleTranslateY.set(withTiming(-100, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
+    subtitleOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
+    cardTranslateY.set(withTiming(300, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
+    cardOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
 
     setTimeout(onBegin, EXIT_SLIDE_DURATION);
   };
@@ -146,25 +170,10 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
         ]}
       >
         <View style={styles.cardContent}>
-          {reducedMotion ? (
-            <View style={styles.arrowContainer}>
-              <Feather name="chevrons-down" size={30} color={theme.arrowColor} />
-            </View>
-          ) : (
-            <EaseView
-              style={styles.arrowContainer}
-              animate={{ translateY: 4 }}
-              initialAnimate={{ translateY: 0 }}
-              transition={{
-                type: 'timing',
-                duration: CHEVRON_BOUNCE_DURATION,
-                easing: 'easeInOut',
-                loop: 'reverse',
-              }}
-            >
-              <Feather name="chevrons-down" size={30} color={theme.arrowColor} />
-            </EaseView>
-          )}
+          {/* Static when reduced motion is on: the loop never starts. */}
+          <Animated.View style={[styles.arrowContainer, animatedChevronStyle]}>
+            <Feather name="chevrons-down" size={30} color={theme.arrowColor} />
+          </Animated.View>
 
           <PressableScale
             onPress={handleBegin}

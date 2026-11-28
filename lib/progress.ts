@@ -29,11 +29,14 @@ function countCompletedBetween(startMs: number, endMs: number): number {
 }
 
 /**
+ * LEGACY (pre count-based progress). Only used once, by ensureShlokaOffset,
+ * to read the position a user had reached under the old per-day snapshots.
+ *
  * Ensure a row for *today*. If missing:
  *  - If no previous day exists: start at 0 (→ 1.1)
  *  - Else carry forward: prev_base + tasks_completed_yesterday
  */
-export function ensureProgressForToday(totalShlokas: number): Progress {
+function ensureProgressForToday(totalShlokas: number): Progress {
   if (!isDbReady()) {
     const today = startOfDayMs();
     return { day_key: today, base_index: 0, day_start_ms: today };
@@ -77,8 +80,63 @@ export function ensureProgressForToday(totalShlokas: number): Progress {
   return { day_key: today, base_index: base, day_start_ms: today };
 }
 
-/** still used by store for “advance within the same day” */
-export function countCompletedSince(sinceMs: number): number {
+/**
+ * Shloka progress is count-based: index = (completed tasks + offset) % total.
+ * Checking or unchecking any task, on any day, moves the shloka by exactly one.
+ *
+ * `offset` is computed once, when this version first runs, so the verse a user
+ * had reached under the old per-day snapshots does not jump on update. It is 0
+ * for fresh installs and for anyone whose snapshots matched their real count.
+ */
+let cachedOffset: number | null = null;
+
+function countAllCompleted(): number {
+  const db = getDb();
+  const row = db.getFirstSync<{ c: number }>(
+    'SELECT COUNT(*) AS c FROM tasks WHERE completed = 1'
+  );
+  return row?.c ?? 0;
+}
+
+function mod(n: number, m: number) {
+  return ((n % m) + m) % m;
+}
+
+function ensureShlokaOffset(totalShlokas: number): number {
+  if (cachedOffset !== null) return cachedOffset;
+  const db = getDb();
+  db.execSync(`
+    CREATE TABLE IF NOT EXISTS kriya_shloka_offset(
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      offset INTEGER NOT NULL
+    );
+  `);
+  const existing = db.getFirstSync<{ offset: number }>(
+    'SELECT offset FROM kriya_shloka_offset WHERE id = 1'
+  );
+  if (existing) {
+    cachedOffset = existing.offset;
+    return cachedOffset;
+  }
+
+  // One-time migration: preserve the legacy position.
+  const prog = ensureProgressForToday(totalShlokas);
+  const legacyIndex = mod(prog.base_index + countCompletedSince(prog.day_start_ms), totalShlokas);
+  const offset = mod(legacyIndex - countAllCompleted(), totalShlokas);
+  db.runSync('INSERT INTO kriya_shloka_offset(id, offset) VALUES (1, ?)', [offset]);
+  cachedOffset = offset;
+  return offset;
+}
+
+/** Current shloka index (0-based) for the reader. Throws on DB errors. */
+export function currentShlokaIndex(totalShlokas: number): number {
+  if (!isDbReady() || totalShlokas <= 0) return 0;
+  const offset = ensureShlokaOffset(totalShlokas);
+  return mod(countAllCompleted() + offset, totalShlokas);
+}
+
+/** LEGACY: completions since a timestamp; only used by the one-time migration. */
+function countCompletedSince(sinceMs: number): number {
   if (!isDbReady()) return 0;
   const db = getDb();
   const row = db.getFirstSync<{ c: number }>(

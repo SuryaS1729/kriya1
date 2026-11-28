@@ -16,7 +16,7 @@ import {
 } from './tasks';
 import { getShlokaAt, getTotalShlokas } from './shloka';
 import { rescheduleTaskReminders } from './reminders';
-import { ensureProgressForToday, countCompletedSince } from './progress';
+import { currentShlokaIndex } from './progress';
 import { isDbReady } from './dbReady';
 import type { ShlokaRow } from './shloka';
 
@@ -249,7 +249,8 @@ export const useKriya = create<KriyaState>()(
         }
         try {
           const total = getTotalShlokas();
-          if (total > 0) ensureProgressForToday(total);
+          // Runs the one-time count-based migration early (see lib/progress.ts).
+          if (total > 0) currentShlokaIndex(total);
 
           set({ tasksToday: getTasksForDay(get().todayKey()) });
           set({ ready: true });
@@ -339,9 +340,7 @@ export const useKriya = create<KriyaState>()(
           if (total === 0) {
             return { index: 0, data: null };
           }
-          const prog = ensureProgressForToday(total);
-          const offset = countCompletedSince(prog.day_start_ms);
-          const idx = (prog.base_index + offset) % total;
+          const idx = currentShlokaIndex(total);
           return { index: idx, data: getShlokaAt(idx) };
         } catch (e) {
           // console.warn('currentShloka failed:', e);

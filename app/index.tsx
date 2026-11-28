@@ -573,7 +573,10 @@ export default function Home() {
         delete yesterdayTaskReorderTimeouts.current[id];
       }, ALL_TASK_REORDER_DELAY_MS);
     }
-  }, [taskDoneHaptic]);
+
+    // Progress is count-based, so any toggle moves the shloka; re-render it.
+    refresh();
+  }, [refresh, taskDoneHaptic]);
 
   const onRemoveYesterday = useCallback((id: number) => {
     setPendingTaskDelete({ id, source: 'yesterday' });

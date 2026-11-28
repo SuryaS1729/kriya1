@@ -102,8 +102,16 @@ async function runMigrationsSafe(db: any) {
   db.execSync(`CREATE INDEX IF NOT EXISTS idx_task_reminders_task_id ON task_reminders(task_id)`);
 
   // Keep verse citations out of the Sanskrit text used by text-to-speech.
-  // This is intentionally idempotent so existing installed databases are
-  // updated even though the bundled asset is only copied on first launch.
+  // Existing installs need this too (the bundled asset is only copied on
+  // first launch), but it reads every shloka, so it runs once per database
+  // and is recorded in schema_migrations.
+  const CITATION_CLEANUP = 'strip_verse_citations_v1';
+  const done = db.getFirstSync(
+    `SELECT 1 FROM schema_migrations WHERE name = ?`,
+    [CITATION_CLEANUP]
+  );
+  if (done) return;
+
   const shlokas = db.getAllSync(
     `SELECT id, chapter_number, verse_number, text FROM shlokas`
   ) as { id: number; chapter_number: number; verse_number: number; text: string }[];
@@ -123,6 +131,10 @@ async function runMigrationsSafe(db: any) {
       db.runSync(`UPDATE shlokas SET text = ? WHERE id = ?`, [cleaned, shloka.id]);
     }
   }
+  db.runSync(
+    `INSERT OR IGNORE INTO schema_migrations(name, applied_at) VALUES (?, ?)`,
+    [CITATION_CLEANUP, Date.now()]
+  );
 }
 
 async function onInit(db: any) {
@@ -158,7 +170,7 @@ async function onInit(db: any) {
     // Use setTimeout to prevent potential state update conflicts
     setTimeout(() => {
       useKriya.getState().init();
-    }, 100);
+    }, 0);
   } catch {
     // console.warn('DB migrate/init failed:', e);
     setDbReady(false);

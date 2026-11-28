@@ -1090,7 +1090,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   todayChipText: {
-    fontFamily:"Cedarville",
+    fontFamily:"Cedarville Cursive",
     fontSize: 12,
     fontWeight: '700',
   },

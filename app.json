@@ -64,16 +64,6 @@
                 ]
               },
               {
-                "fontFamily": "Story",
-                "fontDefinitions": [
-                  {
-                    "path": "./assets/fonts/StoryScript-Regular.ttf",
-                    "weight": 400,
-                    "style": "normal"
-                  }
-                ]
-              },
-              {
                 "fontFamily": "Cedarville Cursive",
                 "fontDefinitions": [
                   {
@@ -197,8 +187,7 @@
               "./assets/fonts/InstrumentSerif-Italic.ttf",
               "./assets/fonts/InstrumentSerif-Regular.ttf",
               "./assets/fonts/CedarvilleCursive-Regular.ttf",
-              "./assets/fonts/DancingScript-VariableFont_wght.ttf",
-              "./assets/fonts/StoryScript-Regular.ttf"
+              "./assets/fonts/DancingScript-VariableFont_wght.ttf"
             ]
           }
         }

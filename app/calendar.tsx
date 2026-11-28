@@ -19,10 +19,9 @@ import {
   toDateId,
 } from '@marceloterreiro/flash-calendar';
 import { useFocusEffect, router } from 'expo-router';
-import { FlashList } from '@shopify/flash-list';
 import { create } from 'zustand';
 import { PressableScale } from 'pressto';
-import Animated, { Easing, FadeOut, interpolate, Keyframe, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeOut, interpolate, Keyframe, LinearTransition, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
 import { useKriya } from '../lib/store';
 import {
@@ -39,7 +38,7 @@ const EMPTY_TASKS: Task[] = [];
 
 // Same as Home: a just-completed task lingers in place briefly before
 // sinking to the completed group, so the tick registers before it moves.
-const COMPLETED_REORDER_DELAY_MS = 320;
+const COMPLETED_REORDER_DELAY_MS = 280;
 
 /** Whether a day has tasks, and whether they're all done. */
 type DayTaskStatus = 'none' | 'pending' | 'done';
@@ -157,6 +156,10 @@ function useFastCalendar({
 }
 
 /** First day of the month containing `date`, as a date id. */
+// Same reflow as Home/Add: a completed task slides to its new spot after
+// the linger delay, a deleted row's gap closes. A day's list is short, so a
+// plain FlatList is fine here (FlashList doesn't support layout animations).
+const ROW_REFLOW = LinearTransition.duration(150).easing(Easing.bezier(0.77, 0, 0.175, 1));
 const MONTH_LABEL_SHIFT = 28;
 const MONTH_LABEL_DURATION = 340;
 const MONTH_LABEL_EASING = Easing.bezier(0.23, 1, 0.32, 1);
@@ -795,9 +798,10 @@ const TasksSection = React.memo(function TasksSection({ isDarkMode, onWriteForTo
         </Text>
       </View>
 
-      <FlashList
+      <Animated.FlatList
         style={styles.taskListView}
         data={orderedTasks}
+        itemLayoutAnimation={ROW_REFLOW}
         keyExtractor={(item) => `calendar-task-${item.id}`}
         contentContainerStyle={[
           styles.taskList,

@@ -35,12 +35,12 @@ import {
 } from '../lib/shloka';
 
 const AnimatedIonicons = Animated.createAnimatedComponent(Ionicons);
-const ALL_TASK_REORDER_DELAY_MS = 320;
+const ALL_TASK_REORDER_DELAY_MS = 280;
 // Rows reflow (completed task sinks, deleted row's gap closes) — but never
 // fade in on mount: FlatList recycles rows, so `entering` would replay on
 // scroll, and the user sees this list all day. Module scope: builders made
 // in render are rebuilt on every render.
-const ROW_REFLOW = LinearTransition.duration(200).easing(Easing.bezier(0.77, 0, 0.175, 1));
+const ROW_REFLOW = LinearTransition.duration(150).easing(Easing.bezier(0.77, 0, 0.175, 1));
 // Shloka card text fade (language swap / newly unlocked shloka). Same
 // physics as the original `withSpring(1)`: Reanimated's default gentle,
 // critically damped spring (mass 4, stiffness 900, damping 120) — a soft

@@ -52,7 +52,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // Rows reflow when completed/deleted, but never fade in on mount (FlatList
 // recycles rows, so `entering` would replay on scroll). Module scope so the
 // builder isn't rebuilt every render.
-const ROW_REFLOW = LinearTransition.duration(200).easing(Easing.bezier(0.77, 0, 0.175, 1));
+const ROW_REFLOW = LinearTransition.duration(150).easing(Easing.bezier(0.77, 0, 0.175, 1));
 
 // Help card: nothing appears from nothing — start at 0.95 + transparent
 // (ZoomIn started at scale 0). The Modal's own fade carries the backdrop;

@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import Feather from "@react-native-vector-icons/feather/static";
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { TopBar } from '../../components/TopBar';
 import { NativeTimeDialog } from '../../components/NativeTimeDialog';
 import { useKriya } from '../../lib/store';
@@ -41,6 +41,16 @@ import {
   selectionHaptic,
   taskCompleteHaptic,
 } from '../../lib/haptics';
+
+// Fields cascade top to bottom: Title, Description, Reminders, 50ms apart.
+// (Previously Reminders came in before Description.) Same short 120ms
+// fade-up; skipped entirely when the system's Reduce Motion is on.
+const FIELD_STAGGER_MS = 50;
+const fieldEnter = (order: number) =>
+  FadeInDown.duration(120).delay(order * FIELD_STAGGER_MS).reduceMotion(ReduceMotion.System);
+const FIELD_ENTER_TITLE = fieldEnter(0);
+const FIELD_ENTER_DESCRIPTION = fieldEnter(1);
+const FIELD_ENTER_REMINDERS = fieldEnter(2);
 
 const DEFAULT_REMINDER_HOUR = 9;
 
@@ -258,7 +268,7 @@ export default function TaskDetails() {
             </View>
           ) : (
             <>
-              <Animated.View entering={FadeInDown.duration(120)}>
+              <Animated.View entering={FIELD_ENTER_TITLE}>
                 <Text style={[styles.label, { color: isDarkMode ? '#9ca3af' : '#64748b' }]}>
                   Title
                 </Text>
@@ -276,7 +286,7 @@ export default function TaskDetails() {
                 />
               </Animated.View>
 
-              <Animated.View entering={FadeInDown.duration(120).delay(120)}>
+              <Animated.View entering={FIELD_ENTER_DESCRIPTION}>
                 <Text style={[styles.label, { color: isDarkMode ? '#9ca3af' : '#64748b' }]}>
                   Description
                 </Text>
@@ -295,7 +305,7 @@ export default function TaskDetails() {
                 />
               </Animated.View>
 
-                <Animated.View entering={FadeInDown.duration(120).delay(80)}>
+                <Animated.View entering={FIELD_ENTER_REMINDERS}>
                   <Text style={[styles.label, { color: isDarkMode ? '#9ca3af' : '#64748b' }]}>
                     Reminders
                   </Text>

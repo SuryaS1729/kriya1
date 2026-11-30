@@ -228,7 +228,7 @@
       "package": "com.surya7314.kriya",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icons/adaptive/icon-foreground.png",
-        "backgroundImage": "./assets/icons/adaptive/icon-background.png",
+        "backgroundColor": "#2DABA5",
         "monochromeImage": "./assets/icons/adaptive/icon-monochrome.png"
       },
       "versionCode": 9,

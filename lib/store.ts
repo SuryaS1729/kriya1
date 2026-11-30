@@ -190,7 +190,6 @@ async function scheduleTaskReminder(hour: number, minute: number) {
       data: { type: 'task_reminder' },
       sound: true,
        ...(Platform.OS === 'android' && {
-        icon: './assets/icons/icon.png',
         color: '#1e40afff',
       }),
   

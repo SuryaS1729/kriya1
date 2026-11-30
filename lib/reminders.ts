@@ -143,7 +143,6 @@ async function scheduleReminder(row: TaskReminder): Promise<string | null> {
         data: { type: TASK_REMINDER_NOTIFICATION_TYPE, taskId: row.task_id },
         sound: true,
         ...(Platform.OS === 'android' && {
-          icon: './assets/icons/icon.png',
           color: '#1e40afff',
         }),
       },

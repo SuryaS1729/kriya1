@@ -185,7 +185,7 @@ async function scheduleTaskReminder(hour: number, minute: number) {
   // Schedule daily reminder using proper trigger format
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "🕉️ Time to Plan Your Day",
+      title: "Time to Plan Your Day",
       body: "Take a moment to write down your tasks before your day begins. Set your intentions mindfully.",
       data: { type: 'task_reminder' },
       sound: true,

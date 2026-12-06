@@ -39,71 +39,19 @@ import {
 import { pickProfilePhoto, removeProfilePhoto, useProfilePhotoUri } from '../lib/profilePhoto';
 import {
   GITA,
-  TEXTS,
-  downloadText,
   getTextMeta,
   getTextSections,
-  getTextTotal,
   getTextVerseAt,
-  isTextDownloaded,
   locateIndex,
   type TextSection,
   type TextSlug,
 } from '../lib/texts';
-import { textIndex } from '../lib/progress';
-
-/**
- * Download a library text if needed (with toasts). Resolves true when the
- * text is ready to read. Shared by the Scriptures cards and the linked-text setting.
- */
-async function ensureTextReady(slug: TextSlug): Promise<boolean> {
-  if (isTextDownloaded(slug)) return true;
-  const title = getTextMeta(slug).title;
-  showAppToast({ type: 'info', text1: `Downloading ${title}…`, duration: 60_000, position: 'bottom' });
-  try {
-    await downloadText(slug);
-    useKriya.getState().bumpLibraryVersion();
-    showAppToast({ type: 'success', text1: `${title} downloaded`, duration: 2000, position: 'bottom' });
-    return true;
-  } catch (err) {
-    console.warn('[Texts] Download failed:', err);
-    errorHaptic();
-    showAppToast({ type: 'error', text1: `Couldn't download ${title}`, duration: 2500, position: 'bottom' });
-    return false;
-  }
-}
 
 // Text linked to tasks: completing a task unlocks the next verse of this text.
-// One text at a time; each keeps its own place (see lib/progress.ts).
+// Changing it happens in the scripture picker (app/scriptures.tsx).
 function LinkedTextSettings() {
   const isDarkMode = useKriya(s => s.isDarkMode);
   const linkedText = useKriya(s => s.linkedText);
-  const setLinkedText = useKriya(s => s.setLinkedText);
-  useKriya(s => s.libraryVersion); // re-render when a text is downloaded
-  const [busy, setBusy] = useState<TextSlug | null>(null);
-
-  const choose = async (slug: TextSlug) => {
-    if (busy || slug === linkedText) return;
-    selectionHaptic();
-    setBusy(slug);
-    try {
-      if (!(await ensureTextReady(slug))) return;
-      setLinkedText(slug);
-      taskCompleteHaptic();
-      showAppToast({
-        type: 'success',
-        text1: `Tasks now unlock ${getTextMeta(slug).title}`,
-        duration: 2200,
-        position: 'bottom',
-      });
-    } catch (err) {
-      console.warn('[LinkedText] Switch failed:', err);
-      errorHaptic();
-      showAppToast({ type: 'error', text1: "Couldn't switch text", duration: 2500, position: 'bottom' });
-    } finally {
-      setBusy(null);
-    }
-  };
 
   return (
     <View style={[styles.section, !isDarkMode && styles.lightSection]}>
@@ -111,46 +59,20 @@ function LinkedTextSettings() {
       <Text style={[styles.recitationHint, !isDarkMode && styles.lightSubText]}>
         Each completed task unlocks the next verse of this text. Every text keeps its place when you switch.
       </Text>
-      <View style={styles.translationPillsWrap}>
-        {TEXTS.map(t => {
-          const active = t.slug === linkedText;
-          const downloaded = isTextDownloaded(t.slug);
-          return (
-            <Pressable
-              key={t.slug}
-              onPress={() => { void choose(t.slug); }}
-              android_ripple={{ color: '#cccccc18' }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={[
-                styles.translationPill,
-                !isDarkMode && styles.lightTranslationPill,
-                downloaded && styles.translationPillDownloaded,
-                downloaded && !isDarkMode && styles.lightTranslationPillDownloaded,
-                active && styles.translationPillActive,
-                active && !isDarkMode && styles.lightTranslationPillActive,
-              ]}
-            >
-              {busy === t.slug ? (
-                <ActivityIndicator size="small" color={isDarkMode ? '#8ba5e1' : '#4a6a9a'} />
-              ) : active ? (
-                <Feather name="check" size={14} color="#ffffff" />
-              ) : downloaded ? null : (
-                <Feather name="download" size={14} color={isDarkMode ? '#9ca3af' : '#64748b'} />
-              )}
-              <Text
-                style={[
-                  styles.translationPillText,
-                  !isDarkMode && styles.lightText,
-                  active && styles.translationPillTextActive,
-                ]}
-              >
-                {t.title}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <PressableScale
+        onPress={() => {
+          buttonPressHaptic();
+          router.push('/scriptures');
+        }}
+        style={[styles.linkedTextRow, !isDarkMode && styles.lightLinkedTextRow]}
+        accessibilityRole="button"
+        accessibilityLabel={`Linked text: ${getTextMeta(linkedText).title}. Choose a scripture`}
+      >
+        <Feather name="link" size={15} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
+        <Text style={[styles.linkedTextTitle, !isDarkMode && styles.lightText]}>{getTextMeta(linkedText).title}</Text>
+        <Text style={[styles.linkedTextAction, !isDarkMode && styles.lightLinkedTextAction]}>Choose</Text>
+        <Feather name="chevron-right" size={16} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
+      </PressableScale>
     </View>
   );
 }
@@ -816,218 +738,6 @@ const GitaProgress = memo(function GitaProgress({ journey }: { journey: Journey 
 });
 
 
-const ScripturesProgress = memo(function ScripturesProgress() {
-  const isDarkMode = useKriya(s => s.isDarkMode);
-  const linkedText = useKriya(s => s.linkedText);
-  useKriya(s => s.libraryVersion); // re-render when a text is downloaded
-  const [opening, setOpening] = useState<TextSlug | null>(null);
-
-   const scriptures = [
-    {
-      id: 'bhagavad-gita',
-      slug: GITA as TextSlug | null,
-      title: 'Bhagavad Gita',
-      subtitle: 'Krishna & Arjuna',
-      totalVerses: 701,
-      isUnlocked: true,
-      darkImage: require('../assets/images/scriptures/gita-dark.webp'),
-      lightImage: require('../assets/images/scriptures/gita-light.webp'),
-      description: 'The eternal dialogue between Krishna and Arjuna',
-    },
-    {
-      id: 'Nachiketa-upanishad',
-      slug: 'kathopanisad' as TextSlug | null,
-      title: getTextMeta('kathopanisad').title,
-      subtitle: 'Yama & Nachiketa',
-      totalVerses: 120,
-      isUnlocked: true,
-      darkImage: require('../assets/images/scriptures/nachiketa-dark.webp'),
-      lightImage: require('../assets/images/scriptures/nachiketa-light.webp'),
-      description: 'Dialogue on death, immortality, and self-realization.',
-      unlockRequirement: 'Complete Bhagavad Gita',
-    },
-    {
-      id: 'ashtavakra-gita',
-      slug: 'astavakragita' as TextSlug | null,
-      title: getTextMeta('astavakragita').title,
-      subtitle: 'Janaka & Ashtavakra',
-      totalVerses: 298,
-      isUnlocked: true,
-      darkImage: require('../assets/images/scriptures/ashtavakra-dark.webp'),
-      lightImage: require('../assets/images/scriptures/ashtavakra-light.webp'),
-      description: 'Pure non-duality and liberation through self-realization.',
-      unlockRequirement: 'Complete Nachiketa Upanishad',
-    },
-    {
-      id: 'Advaita-vedanta',
-      slug: null as TextSlug | null,
-      title: 'Advaita Vedanta',
-      subtitle: 'Shankaracharya',
-      totalVerses: 32000,
-      isUnlocked: false,
-      darkImage: require('../assets/images/scriptures/shankara-dark.webp'),
-      lightImage: require('../assets/images/scriptures/shankara-light.webp'),
-      description: 'The non-dualistic philosophy of oneness',
-      unlockRequirement: 'Coming soon',
-    },
-
-  ];
-  // Images are bundled (assets/images/scriptures) so this works offline.
-
-  const handleScripturePress = (scripture: (typeof scriptures)[number]) => {
-    if (scripture.isUnlocked && scripture.slug) {
-      // Open the verse you're on in that text (the home screen's verse for
-      // the linked text), downloading the text first if needed.
-      const slug = scripture.slug;
-      if (opening) return;
-      buttonPressHaptic();
-      void (async () => {
-        setOpening(slug);
-        try {
-          if (!(await ensureTextReady(slug))) return;
-          router.push({
-            pathname: '/shloka/[id]',
-            params: { id: String(textIndex(slug, getTextTotal(slug))), book: slug },
-          });
-        } finally {
-          setOpening(null);
-        }
-      })();
-      return;
-    }
-
-    // Locked isn't an error — a light tap and a gentle note.
-    selectionHaptic();
-    showAppToast({
-      type: 'info',
-      // Toasts render as a single-line pill, so keep it short.
-      text1: `${scripture.unlockRequirement} to unlock`,
-      duration: 2400,
-      position: 'bottom',
-    });
-  };
-
-  return (
-    <View style={[styles.scripturesSection, !isDarkMode && styles.lightGitaSection]}>
-      <View style={styles.scripturesHeader}>
-        <Text style={[styles.scripturesSectionTitle, !isDarkMode && styles.lightText]}>
-          Scriptures
-        </Text>
-        <Text style={[styles.scripturesSubtitle, !isDarkMode && styles.lightSubText]}>
-          Your journey through ancient wisdom
-        </Text>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scripturesScrollContainer}
-        style={styles.scripturesScroll}
-      >
-        {scriptures.map((scripture, index) => (
-          <Pressable
-            key={scripture.id}
-            style={[
-              styles.scriptureCard,
-              !scripture.isUnlocked && styles.lockedScriptureCard,
-              !isDarkMode && styles.lightScriptureCard
-            ]}
-            onPress={() => handleScripturePress(scripture)}
-            android_ripple={{ color: '#cccccc18' }}
-          >
-            {/* Scripture Image */}
-          <View style={styles.scriptureImageContainer}>
-  <View style={[
-    styles.scriptureImage,
-    !scripture.isUnlocked && styles.lockedScriptureImage
-  ]}>
-   <Image
-                  source={isDarkMode ? scripture.darkImage : scripture.lightImage}
-                  style={styles.scriptureImageStyle}
-                  contentFit="cover"
-                />
-
-  </View>
-</View>
-
-            {/* Scripture Info */}
-            <View style={styles.scriptureInfo}>
-              <Text style={[
-                styles.scriptureTitle,
-                !isDarkMode && styles.lightText,
-                !scripture.isUnlocked && styles.lockedText
-              ]}>
-                {scripture.title}
-              </Text>
-
-              <Text style={[
-                styles.scriptureSubtitle,
-                !isDarkMode && styles.lightSubText,
-                !scripture.isUnlocked && styles.lockedSubText
-              ]}>
-                {scripture.subtitle}
-              </Text>
-
-              <Text style={[
-                styles.scriptureDescription,
-                !isDarkMode && styles.lightSubText,
-                !scripture.isUnlocked && styles.lockedSubText
-              ]}>
-                {scripture.description}
-              </Text>
-
-              {/* Chapter/verse lives in the Journey card above; locked cards say how to unlock. */}
-              {!scripture.isUnlocked && (
-                <View style={styles.unlockRequirement}>
-                  <Feather name="info" size={12} color="#888" />
-                  <Text style={[styles.unlockText, !isDarkMode && styles.lightSubText]}>
-                    {scripture.unlockRequirement}
-                  </Text>
-                </View>
-              )}
-
-              {/* Action Button */}
-              {scripture.isUnlocked && scripture.slug && (
-                <View style={styles.scriptureAction}>
-                  {opening === scripture.slug ? (
-                    <ActivityIndicator size="small" color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
-                  ) : (
-                    <Feather
-                      name={isTextDownloaded(scripture.slug) ? 'book-open' : 'download'}
-                      size={16}
-                      color={isDarkMode ? '#8ba5e1' : '#2e4fa3'}
-                    />
-                  )}
-                  <Text style={[styles.scriptureActionText, !isDarkMode && styles.lightScriptureActionText]}>
-                    {!isTextDownloaded(scripture.slug)
-                      ? 'Download'
-                      : scripture.slug === linkedText ? 'Continue Reading' : 'Read'}
-                  </Text>
-                </View>
-              )}
-              {scripture.slug === linkedText && (
-                <View style={styles.unlockRequirement}>
-                  <Feather name="link" size={12} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
-                  <Text style={[styles.unlockText, !isDarkMode && styles.lightSubText]}>
-                    Linked to your tasks
-                  </Text>
-                </View>
-              )}
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
-
-      {/* Coming Soon Badge */}
-      <View style={styles.comingSoonBadge}>
-        <Text style={[styles.comingSoonText, !isDarkMode && styles.lightSubText]}>
-          ✨ More scriptures coming soon
-        </Text>
-      </View>
-    </View>
-  );
-});
-
 // SVG heart with a slow breathing glow: a radial-gradient halo behind the heart
 // fades and swells while the heart beats gently. Holds still when reduced motion is on.
 const HEART_PATH =
@@ -1285,9 +995,6 @@ export default function History() {
           {/* Progress through the text linked to tasks */}
           <GitaProgress journey={journey} />
 
-          {/* Scriptures Progress List */}
-          <ScripturesProgress />
-
           {/* Which text tasks unlock */}
           <LinkedTextSettings />
 
@@ -1458,6 +1165,36 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     marginTop: -8,
     fontStyle: 'italic',
+  },
+  linkedTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+    paddingHorizontal: 16,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#2a4466',
+    backgroundColor: '#16283d99',
+  },
+  lightLinkedTextRow: {
+    borderColor: '#cbd5e1',
+    backgroundColor: '#e9effa',
+  },
+  linkedTextTitle: {
+    flex: 1,
+    color: '#fff',
+    fontFamily: 'Source Serif Pro',
+    fontSize: 16,
+  },
+  linkedTextAction: {
+    color: '#8ba5e1',
+    fontFamily: 'Space Mono',
+    fontSize: 12,
+  },
+  lightLinkedTextAction: {
+    color: '#2e4fa3',
   },
   translationPillsWrap: {
     flexDirection: 'row',
@@ -1884,172 +1621,5 @@ const styles = StyleSheet.create({
     fontFamily: 'Space Mono',
     fontSize: 11,
     letterSpacing: 2,
-  },
-
-   // New Scripture Styles
-  scripturesSection: {
-    marginBottom: 30,
-    backgroundColor: 'rgba(52, 76, 103, 0.4)',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 0,
-    borderColor: 'rgba(93, 123, 158, 0.3)',
-  },
-
-  scripturesHeader: {
-    marginBottom: 20,
-  },
-
-  scripturesSectionTitle: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-
-  scripturesSubtitle: {
-    color: '#888',
-    fontSize: 14,
-  },
-
-  scripturesScroll: {
-    marginHorizontal: -4,
-  },
-
-  scripturesScrollContainer: {
-    paddingHorizontal: 4,
-    gap: 16,
-  },
-
-  scriptureCard: {
-    width: 280,
-    backgroundColor: 'rgba(36, 60, 85, 0.6)',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 0,
-    borderColor: 'rgba(93, 123, 158, 0.4)',
-    marginRight: 16,
-  },
-
-  lightScriptureCard: {
-    backgroundColor: 'rgba(245, 245, 245, 0.8)',
-    borderColor: 'rgba(224, 224, 224, 0.6)',
-  },
-
-  lockedScriptureCard: {
-    opacity: 0.7,
-    backgroundColor: 'rgba(36, 60, 85, 0.3)',
-  },
-
-  scriptureImageContainer: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-
-scriptureImageStyle: {
-  width: 80,
-  height: 80,
-  borderRadius: 40,
-},
-
-scriptureImage: {
-  position: 'relative',
-  borderRadius: 40,
-  overflow: 'hidden', // Important for circular clipping
-},
-
-lockedScriptureImage: {
-  opacity: 0.5,
-},
-
-lockOverlay: {
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  borderRadius: 40,
-  backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  justifyContent: 'center',
-  alignItems: 'center',
-},
-
-  scriptureInfo: {
-    flex: 1,
-  },
-
-  scriptureTitle: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 4,
-
-  },
-
-  scriptureSubtitle: {
-    color: '#888',
-    fontSize: 12,
-    marginBottom: 8,
-  },
-
-  scriptureDescription: {
-    color: '#888',
-    fontSize: 11,
-    lineHeight: 16,
-    marginBottom: 12,
-  },
-
-  lockedText: {
-    color: '#666',
-  },
-
-  lockedSubText: {
-    color: '#555',
-  },
-
-
-
-
-
-  unlockRequirement: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 12,
-  },
-
-  unlockText: {
-    color: '#888',
-    fontSize: 10,
-    fontStyle: 'italic',
-  },
-
-  scriptureAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  scriptureActionText: {
-    color: '#8ba5e1',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  lightScriptureActionText: {
-    color: '#2e4fa3',
-  },
-
-  comingSoonBadge: {
-    alignItems: 'center',
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(93, 123, 158, 0.2)',
-  },
-
-  comingSoonText: {
-    color: '#888',
-    fontSize: 12,
-    fontStyle: 'italic',
   },
 });

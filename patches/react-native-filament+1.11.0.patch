@@ -1,0 +1,62 @@
+diff --git a/node_modules/react-native-filament/lib/commonjs/utilities/withCleanupScope.js b/node_modules/react-native-filament/lib/commonjs/utilities/withCleanupScope.js
+index 25c667a..368863e 100644
+--- a/node_modules/react-native-filament/lib/commonjs/utilities/withCleanupScope.js
++++ b/node_modules/react-native-filament/lib/commonjs/utilities/withCleanupScope.js
+@@ -4,7 +4,7 @@ Object.defineProperty(exports, "__esModule", {
+   value: true
+ });
+ exports.withCleanupScope = withCleanupScope;
+-var _reactNative = require("react-native");
++
+ /**
+  * Operations that are releasing memory from JS should be executed after cleanup functions
+  * that are still operating on the resource.
+@@ -28,7 +28,7 @@ var _reactNative = require("react-native");
+ function withCleanupScope(cleanupFunction) {
+   return () => {
+     // runAfterInteractions to make sure its called after all children have run their cleanup and all interactions are done
+-    _reactNative.InteractionManager.runAfterInteractions(() => {
++    (typeof requestIdleCallback === "function" ? requestIdleCallback : (cb) => setTimeout(cb, 0))(() => {
+       // Cleanup in worklets context, as cleanup functions might also use the worklet context
+       // and we want to queue our cleanup after all other worklets have run
+       setTimeout(() => {
+diff --git a/node_modules/react-native-filament/lib/module/utilities/withCleanupScope.js b/node_modules/react-native-filament/lib/module/utilities/withCleanupScope.js
+index 67eceee..f914aa1 100644
+--- a/node_modules/react-native-filament/lib/module/utilities/withCleanupScope.js
++++ b/node_modules/react-native-filament/lib/module/utilities/withCleanupScope.js
+@@ -1,6 +1,6 @@
+ "use strict";
+ 
+-import { InteractionManager } from 'react-native';
++
+ 
+ /**
+  * Operations that are releasing memory from JS should be executed after cleanup functions
+@@ -25,7 +25,7 @@ import { InteractionManager } from 'react-native';
+ export function withCleanupScope(cleanupFunction) {
+   return () => {
+     // runAfterInteractions to make sure its called after all children have run their cleanup and all interactions are done
+-    InteractionManager.runAfterInteractions(() => {
++    (typeof requestIdleCallback === "function" ? requestIdleCallback : (cb) => setTimeout(cb, 0))(() => {
+       // Cleanup in worklets context, as cleanup functions might also use the worklet context
+       // and we want to queue our cleanup after all other worklets have run
+       setTimeout(() => {
+diff --git a/node_modules/react-native-filament/src/utilities/withCleanupScope.ts b/node_modules/react-native-filament/src/utilities/withCleanupScope.ts
+index 20ec04e..dea7dd7 100644
+--- a/node_modules/react-native-filament/src/utilities/withCleanupScope.ts
++++ b/node_modules/react-native-filament/src/utilities/withCleanupScope.ts
+@@ -1,4 +1,4 @@
+-import { InteractionManager } from 'react-native'
++
+ 
+ /**
+  * Operations that are releasing memory from JS should be executed after cleanup functions
+@@ -23,7 +23,7 @@ import { InteractionManager } from 'react-native'
+ export function withCleanupScope(cleanupFunction: Function) {
+   return () => {
+     // runAfterInteractions to make sure its called after all children have run their cleanup and all interactions are done
+-    InteractionManager.runAfterInteractions(() => {
++    (typeof requestIdleCallback === "function" ? requestIdleCallback : (cb) => setTimeout(cb, 0))(() => {
+       // Cleanup in worklets context, as cleanup functions might also use the worklet context
+       // and we want to queue our cleanup after all other worklets have run
+       setTimeout(() => {

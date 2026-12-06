@@ -268,6 +268,7 @@ export default function Root() {
           <Stack.Screen name="bookmarks" options={{animation:'fade',animationDuration:200}}/>
           <Stack.Screen name="task/[id]" options={{animation:'fade', animationDuration:100}} />
           <Stack.Screen name="focus" options={{ title: 'Focus Mode' , animation:'fade',animationDuration:100}} />
+          <Stack.Screen name="scriptures" options={{ animation: 'fade', animationDuration: 220 }} />
           <Stack.Screen name="share2" options={{animation:'slide_from_bottom', animationDuration:200}}/>
         </Stack>
       </SQLiteProvider>

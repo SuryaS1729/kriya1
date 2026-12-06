@@ -1,6 +1,7 @@
 import { memo, useEffect, useState, useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, Modal, Platform, Linking, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useKriya } from '../lib/store';
+import { SCRIPTURES } from '../lib/scriptures';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Feather from "@react-native-vector-icons/feather/static";
@@ -47,33 +48,57 @@ import {
   type TextSlug,
 } from '../lib/texts';
 
-// Text linked to tasks: completing a task unlocks the next verse of this text.
-// Changing it happens in the scripture picker (app/scriptures.tsx).
-function LinkedTextSettings() {
+// Entry to the scripture picker (app/scriptures.tsx), which is also where the
+// text linked to tasks is chosen: completing a task unlocks its next verse.
+function ExploreScriptures() {
   const isDarkMode = useKriya(s => s.isDarkMode);
   const linkedText = useKriya(s => s.linkedText);
+  const linkedTitle = getTextMeta(linkedText).title;
+  const accent = isDarkMode ? '#8ba5e1' : '#2e4fa3';
 
   return (
-    <View style={[styles.section, !isDarkMode && styles.lightSection]}>
-      <Text style={[styles.sectionTitle, !isDarkMode && styles.lightText]}>Text Linked to Tasks</Text>
-      <Text style={[styles.recitationHint, !isDarkMode && styles.lightSubText]}>
-        Each completed task unlocks the next verse of this text. Every text keeps its place when you switch.
+    <PressableScale
+      onPress={() => {
+        buttonPressHaptic();
+        router.push('/scriptures');
+      }}
+      style={styles.exploreCard}
+      accessibilityRole="button"
+      accessibilityLabel={`Explore other scriptures. Linked to tasks: ${linkedTitle}`}
+    >
+      <LinearGradient
+        colors={isDarkMode
+          ? ['rgba(43, 67, 130, 0.55)', 'rgba(22, 40, 61, 0.55)']
+          : ['#e9effa', '#dbe4f7']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      {/* Faint gold watermark: a hint of the gold models inside */}
+      <Text style={[styles.exploreGlyph, !isDarkMode && styles.lightExploreGlyph]} pointerEvents="none">
+        ॐ
       </Text>
-      <PressableScale
-        onPress={() => {
-          buttonPressHaptic();
-          router.push('/scriptures');
-        }}
-        style={[styles.linkedTextRow, !isDarkMode && styles.lightLinkedTextRow]}
-        accessibilityRole="button"
-        accessibilityLabel={`Linked text: ${getTextMeta(linkedText).title}. Choose a scripture`}
-      >
-        <Feather name="link" size={15} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
-        <Text style={[styles.linkedTextTitle, !isDarkMode && styles.lightText]}>{getTextMeta(linkedText).title}</Text>
-        <Text style={[styles.linkedTextAction, !isDarkMode && styles.lightLinkedTextAction]}>Choose</Text>
-        <Feather name="chevron-right" size={16} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
-      </PressableScale>
-    </View>
+
+      <Text style={[styles.exploreEyebrow, { color: accent }]}>
+        {SCRIPTURES.length} SCRIPTURES
+      </Text>
+      <Text style={[styles.exploreTitle, !isDarkMode && styles.lightText]}>Explore other scriptures</Text>
+      <Text style={[styles.exploreBody, !isDarkMode && styles.lightSubText]}>
+        Choose which text your tasks unlock. Each one keeps your place.
+      </Text>
+
+      <View style={styles.exploreFooter}>
+        <View style={[styles.exploreLinked, !isDarkMode && styles.lightExploreLinked]}>
+          <Feather name="link" size={12} color={accent} />
+          <Text style={[styles.exploreLinkedText, { color: accent }]} numberOfLines={1}>
+            {linkedTitle}
+          </Text>
+        </View>
+        <View style={[styles.exploreArrow, !isDarkMode && styles.lightExploreArrow]}>
+          <Feather name="arrow-right" size={16} color="#fff" />
+        </View>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -280,9 +305,6 @@ function TranslationSettings() {
   return (
     <View style={[styles.section, !isDarkMode && styles.lightSection]}>
       <Text style={[styles.sectionTitle, !isDarkMode && styles.lightText]}>Languages</Text>
-      <Text style={[styles.recitationHint, !isDarkMode && styles.lightSubText]}>
-        Tap to download or select. Long-press a downloaded language to remove it.
-      </Text>
 
       <View style={styles.translationPillsWrap}>
         {/* English is always available (SQLite) — no download needed. */}
@@ -995,8 +1017,8 @@ export default function History() {
           {/* Progress through the text linked to tasks */}
           <GitaProgress journey={journey} />
 
-          {/* Which text tasks unlock */}
-          <LinkedTextSettings />
+          {/* Explore other scriptures (also where the linked text is chosen) */}
+          <ExploreScriptures />
 
           {/* Notification Settings */}
           <NotificationSettings />
@@ -1166,35 +1188,81 @@ const styles = StyleSheet.create({
     marginTop: -8,
     fontStyle: 'italic',
   },
-  linkedTextRow: {
+  exploreCard: {
+    marginBottom: 30,
+    borderRadius: 16,
+    padding: 20,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(139, 165, 225, 0.25)',
+  },
+  exploreGlyph: {
+    position: 'absolute',
+    right: -6,
+    bottom: -34,
+    fontSize: 130,
+    color: '#d9b25f',
+    opacity: 0.13,
+  },
+  lightExploreGlyph: {
+    color: '#9a6f1f',
+    opacity: 0.1,
+  },
+  exploreEyebrow: {
+    fontFamily: 'Space Mono',
+    fontSize: 10,
+    letterSpacing: 2,
+  },
+  exploreTitle: {
+    color: '#fff',
+    fontFamily: 'Alegreya',
+    fontSize: 24,
+    lineHeight: 30,
+    marginTop: 6,
+    alignSelf: 'stretch', // full width: Android clips custom-font text measured in shrink-wrap parents
+  },
+  exploreBody: {
+    color: '#cbd5e1',
+    fontFamily: 'Source Serif Pro',
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+    maxWidth: '85%',
+  },
+  exploreFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 14,
-    paddingHorizontal: 16,
-    height: 52,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#2a4466',
-    backgroundColor: '#16283d99',
+    justifyContent: 'space-between',
+    marginTop: 18,
   },
-  lightLinkedTextRow: {
-    borderColor: '#cbd5e1',
-    backgroundColor: '#e9effa',
+  exploreLinked: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    paddingHorizontal: 12,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(43, 67, 130, 0.45)',
   },
-  linkedTextTitle: {
-    flex: 1,
-    color: '#fff',
+  lightExploreLinked: {
+    backgroundColor: 'rgba(46, 79, 163, 0.1)',
+  },
+  exploreLinkedText: {
     fontFamily: 'Source Serif Pro',
-    fontSize: 16,
+    fontSize: 13,
+    flexShrink: 1,
   },
-  linkedTextAction: {
-    color: '#8ba5e1',
-    fontFamily: 'Space Mono',
-    fontSize: 12,
+  exploreArrow: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#2b4382',
   },
-  lightLinkedTextAction: {
-    color: '#2e4fa3',
+  lightExploreArrow: {
+    backgroundColor: '#2e4fa3',
   },
   translationPillsWrap: {
     flexDirection: 'row',

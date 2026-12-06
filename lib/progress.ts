@@ -89,6 +89,7 @@ function ensureProgressForToday(totalShlokas: number): Progress {
  * for fresh installs and for anyone whose snapshots matched their real count.
  */
 let cachedOffset: number | null = null;
+const GITA_SLUG = 'gita';
 
 function countAllCompleted(): number {
   const db = getDb();
@@ -122,17 +123,147 @@ function ensureShlokaOffset(totalShlokas: number): number {
   // One-time migration: preserve the legacy position.
   const prog = ensureProgressForToday(totalShlokas);
   const legacyIndex = mod(prog.base_index + countCompletedSince(prog.day_start_ms), totalShlokas);
-  const offset = mod(legacyIndex - countAllCompleted(), totalShlokas);
+  const offset = mod(legacyIndex - countCompletedFor(GITA_SLUG), totalShlokas);
   db.runSync('INSERT INTO kriya_shloka_offset(id, offset) VALUES (1, ?)', [offset]);
   cachedOffset = offset;
   return offset;
 }
 
-/** Current shloka index (0-based) for the reader. Throws on DB errors. */
+/** Current Gita shloka index (0-based). Throws on DB errors. */
 export function currentShlokaIndex(totalShlokas: number): number {
   if (!isDbReady() || totalShlokas <= 0) return 0;
   const offset = ensureShlokaOffset(totalShlokas);
-  return mod(countAllCompleted() + offset, totalShlokas);
+  return mod(countCompletedFor(GITA_SLUG) + offset, totalShlokas);
+}
+
+/** Completed tasks that count toward a text (NULL text_slug = the Gita). */
+function countCompletedFor(slug: string): number {
+  const row = getDb().getFirstSync<{ c: number }>(
+    `SELECT COUNT(*) AS c FROM tasks WHERE completed = 1 AND COALESCE(text_slug, 'gita') = ?`,
+    [slug]
+  );
+  return row?.c ?? 0;
+}
+
+// ---------------------------------------------------------------------------
+// Linked text (one text at a time moves with tasks; each keeps its place).
+//
+// Every completed task records the text that was linked when it was checked
+// (tasks.text_slug; NULL = Gita). A text's index is
+//     (tasks completed for that text + its offset) % total
+// so checking a task moves the linked text forward, and unchecking a task
+// moves back only the text that task was completed for. Switching texts just
+// changes where new completions go; every text naturally stays where it is.
+// The Gita's offset is kriya_shloka_offset (unchanged for existing users);
+// other texts' offsets are kriya_text_progress.offset (0 = start at verse 1).
+
+let cachedLinked: string | null = null;
+
+function ensureLinkTables() {
+  getDb().execSync(`
+    CREATE TABLE IF NOT EXISTS kriya_linked_text(
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      slug TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS kriya_text_progress(
+      slug TEXT PRIMARY KEY,
+      offset INTEGER NOT NULL DEFAULT 0,
+      saved_index INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+}
+
+/** Slug of the text tasks currently move through ('gita' by default). */
+export function getLinkedText(): string {
+  if (cachedLinked !== null) return cachedLinked;
+  if (!isDbReady()) return GITA_SLUG;
+  ensureLinkTables();
+  const r = getDb().getFirstSync<{ slug: string }>('SELECT slug FROM kriya_linked_text WHERE id = 1');
+  cachedLinked = r?.slug ?? GITA_SLUG;
+  return cachedLinked;
+}
+
+function textOffset(slug: string): number {
+  const r = getDb().getFirstSync<{ offset: number }>(
+    'SELECT offset FROM kriya_text_progress WHERE slug = ?', [slug]
+  );
+  return r?.offset ?? 0;
+}
+
+/** Current 0-based index of any text, linked or not. */
+export function textIndex(slug: string, total: number): number {
+  if (!isDbReady() || total <= 0) return 0;
+  if (slug === GITA_SLUG) return currentShlokaIndex(total);
+  ensureLinkTables();
+  return mod(countCompletedFor(slug) + textOffset(slug), total);
+}
+
+/** Link a different text to tasks. Positions don't move; new completions go to it. */
+export function setLinkedText(slug: string, totalOf: (slug: string) => number): void {
+  if (!isDbReady() || getLinkedText() === slug) return;
+  if (totalOf(slug) <= 0) throw new Error(`Text ${slug} is not available`);
+  ensureLinkTables();
+  getDb().runSync(
+    `INSERT INTO kriya_linked_text(id, slug) VALUES (1, ?)
+     ON CONFLICT(id) DO UPDATE SET slug = excluded.slug`,
+    [slug]
+  );
+  cachedLinked = slug;
+}
+
+/**
+ * One-time move from the first library build (where every text counted all
+ * completed tasks, and switching froze/resumed positions) to per-text counts.
+ * Every task completed before this has text_slug NULL, i.e. counts for the
+ * Gita, so offsets are rewritten to keep each text exactly where it is now.
+ * A no-op for anyone who never switched texts (every released install).
+ */
+export function migrateToPerTextCounts(totalOf: (slug: string) => number): void {
+  if (!isDbReady()) return;
+  const db = getDb();
+  ensureLinkTables();
+  db.execSync(`CREATE TABLE IF NOT EXISTS kriya_per_text_counts(id INTEGER PRIMARY KEY CHECK (id = 1))`);
+  if (db.getFirstSync('SELECT 1 FROM kriya_per_text_counts WHERE id = 1')) return;
+
+  const rows = db.getAllSync<{ slug: string; offset: number; saved_index: number }>(
+    'SELECT slug, offset, saved_index FROM kriya_text_progress'
+  );
+  db.withTransactionSync(() => {
+    if (rows.length > 0) {
+      const linked = getLinkedText();
+      const all = countAllCompleted();
+      const gitaTotal = totalOf(GITA_SLUG);
+      const gitaOffset = gitaTotal > 0 ? ensureShlokaOffset(gitaTotal) : 0;
+      // Position each text had under the old rules.
+      const oldIndex = (slug: string, total: number) => {
+        if (slug === linked) {
+          const off = slug === GITA_SLUG ? gitaOffset : (rows.find(r => r.slug === slug)?.offset ?? 0);
+          return mod(all + off, total);
+        }
+        return Math.min(Math.max(0, rows.find(r => r.slug === slug)?.saved_index ?? 0), total - 1);
+      };
+      const slugs = new Set([GITA_SLUG, linked, ...rows.map(r => r.slug)]);
+      for (const slug of slugs) {
+        const total = totalOf(slug);
+        if (total <= 0) continue;
+        const keep = oldIndex(slug, total);
+        if (slug === GITA_SLUG) {
+          // All existing completions count for the Gita now.
+          const off = mod(keep - all, total);
+          db.runSync('UPDATE kriya_shloka_offset SET offset = ? WHERE id = 1', [off]);
+          cachedOffset = off;
+        } else {
+          // No completions are attributed to library texts yet.
+          db.runSync(
+            `INSERT INTO kriya_text_progress(slug, offset, saved_index) VALUES (?, ?, 0)
+             ON CONFLICT(slug) DO UPDATE SET offset = excluded.offset`,
+            [slug, keep]
+          );
+        }
+      }
+    }
+    db.runSync('INSERT INTO kriya_per_text_counts(id) VALUES (1)');
+  });
 }
 
 /** LEGACY: completions since a timestamp; only used by the one-time migration. */

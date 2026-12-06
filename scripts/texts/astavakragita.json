@@ -1,0 +1,2215 @@
+{
+ "slug": "astavakragita",
+ "title": "Ashtavakra Gita",
+ "version": 2,
+ "sections": [
+  {
+   "id": "1",
+   "short": "1",
+   "title": "Adhyaya 1",
+   "n": 20
+  },
+  {
+   "id": "2",
+   "short": "2",
+   "title": "Adhyaya 2",
+   "n": 25
+  },
+  {
+   "id": "3",
+   "short": "3",
+   "title": "Adhyaya 3",
+   "n": 14
+  },
+  {
+   "id": "4",
+   "short": "4",
+   "title": "Adhyaya 4",
+   "n": 6
+  },
+  {
+   "id": "5",
+   "short": "5",
+   "title": "Adhyaya 5",
+   "n": 4
+  },
+  {
+   "id": "6",
+   "short": "6",
+   "title": "Adhyaya 6",
+   "n": 4
+  },
+  {
+   "id": "7",
+   "short": "7",
+   "title": "Adhyaya 7",
+   "n": 5
+  },
+  {
+   "id": "8",
+   "short": "8",
+   "title": "Adhyaya 8",
+   "n": 4
+  },
+  {
+   "id": "9",
+   "short": "9",
+   "title": "Adhyaya 9",
+   "n": 8
+  },
+  {
+   "id": "10",
+   "short": "10",
+   "title": "Adhyaya 10",
+   "n": 8
+  },
+  {
+   "id": "11",
+   "short": "11",
+   "title": "Adhyaya 11",
+   "n": 8
+  },
+  {
+   "id": "12",
+   "short": "12",
+   "title": "Adhyaya 12",
+   "n": 8
+  },
+  {
+   "id": "13",
+   "short": "13",
+   "title": "Adhyaya 13",
+   "n": 7
+  },
+  {
+   "id": "14",
+   "short": "14",
+   "title": "Adhyaya 14",
+   "n": 4
+  },
+  {
+   "id": "15",
+   "short": "15",
+   "title": "Adhyaya 15",
+   "n": 20
+  },
+  {
+   "id": "16",
+   "short": "16",
+   "title": "Adhyaya 16",
+   "n": 11
+  },
+  {
+   "id": "17",
+   "short": "17",
+   "title": "Adhyaya 17",
+   "n": 20
+  },
+  {
+   "id": "18",
+   "short": "18",
+   "title": "Adhyaya 18",
+   "n": 100
+  },
+  {
+   "id": "19",
+   "short": "19",
+   "title": "Adhyaya 19",
+   "n": 8
+  },
+  {
+   "id": "20",
+   "short": "20",
+   "title": "Adhyaya 20",
+   "n": 14
+  }
+ ],
+ "verses": [
+  {
+   "section": "1",
+   "verse": 1,
+   "label": "Adhyaya 1, Shloka 1",
+   "shloka": "जनक उवाच\n\nकथं ज्ञानमवाप्नोति कथं मुक्तिर्भविष्यति।\n\nवैराग्यं च कथं प्राप्तमेतद्ब्रूहि मम प्रभो।।\n ",
+   "translation": "Janaka said: How does one attain knowledge? How will liberation come about? And how is dispassion attained? Tell me this, O Lord."
+  },
+  {
+   "section": "1",
+   "verse": 2,
+   "label": "Adhyaya 1, Shloka 2",
+   "shloka": "अष्टावक्र उवाच\n\nमुक्तिमिच्छसि चेत्तात विषयान्विषवत्त्यज।\n\nक्षमार्जवदयातोषसत्यं पीयूषवद्भज।।\n ",
+   "translation": "Aṣṭāvakra said: If you seek liberation, my child, shun the objects of the senses as poison, and cultivate forgiveness, sincerity, compassion, contentment and truth as nectar."
+  },
+  {
+   "section": "1",
+   "verse": 3,
+   "label": "Adhyaya 1, Shloka 3",
+   "shloka": "न पृथ्वी न जलं नाग्निर्न वायुर्द्यौर्न वा भवान्।\n\nएषां साक्षिणमात्मानं चिद्रूपं विद्धि मुक्तये।।\n ",
+   "translation": "You are not earth, nor water, nor fire, nor air, nor sky. For liberation, know yourself as the Self, the witness of all these, whose very form is consciousness."
+  },
+  {
+   "section": "1",
+   "verse": 4,
+   "label": "Adhyaya 1, Shloka 4",
+   "shloka": "यदि देहं पृथक्कृत्य चिति विश्राम्य तिष्ठसि।\n\nअधुनैव सुखी शान्तो बन्धमुक्तो भविष्यसि।।\n ",
+   "translation": "If you set the body apart and abide resting in pure consciousness, then this very moment you will become happy, peaceful, and freed from bondage."
+  },
+  {
+   "section": "1",
+   "verse": 5,
+   "label": "Adhyaya 1, Shloka 5",
+   "shloka": "न त्वं विप्रादिको वर्णो नाश्रमी नाक्षगोचरः।\n\nअसङ्गोऽसि निराकारो विश्वसाक्षी सुखी भव।।\n ",
+   "translation": "You are not of the brahmin or any other caste, nor do you belong to any stage of life, nor are you an object of the senses. You are unattached and formless, the witness of the universe; be happy."
+  },
+  {
+   "section": "1",
+   "verse": 6,
+   "label": "Adhyaya 1, Shloka 6",
+   "shloka": "धर्माधर्मौ सुखं दुःखं मानसानि न ते विभो।\n\nन कर्तासि न भोक्तासि मुक्त एवासि सर्वदा।।\n ",
+   "translation": "Dharma and adharma, pleasure and pain, belong to the mind, not to you, O all-pervading one. You will neither be the doer nor the enjoyer; you are ever free."
+  },
+  {
+   "section": "1",
+   "verse": 7,
+   "label": "Adhyaya 1, Shloka 7",
+   "shloka": "एको द्रष्टासि सर्वस्य मुक्तप्रायोऽसि सर्वदा।\n\nअयमेव हि ते बन्धो द्रष्टारं पश्यसीतरम्।।\n ",
+   "translation": "You alone will be the seer of all, and you are always all but free. This indeed is your bondage: that you see the seer as something other."
+  },
+  {
+   "section": "1",
+   "verse": 8,
+   "label": "Adhyaya 1, Shloka 8",
+   "shloka": "अहं कर्तेत्यहंमानमहाकृष्णाहिदंशितः।\n\nनाहं कर्तेति विश्वासामृतं पीत्वा सुखी भव।।\n ",
+   "translation": "You who have been bitten by the great black serpent of egoism, thinking \"I am the doer,\" drink the nectar of the conviction \"I am not the doer,\" and be happy."
+  },
+  {
+   "section": "1",
+   "verse": 9,
+   "label": "Adhyaya 1, Shloka 9",
+   "shloka": "एको विशुद्धबोधोऽहमिति निश्चयवह्निना।\n\nप्रज्वाल्याज्ञानगहनं वीतशोकः सुखी भव।।\n ",
+   "translation": "With the fire of the conviction \"I am the One, pure awareness,\" burn down the dense forest of ignorance, and, free from sorrow, be happy."
+  },
+  {
+   "section": "1",
+   "verse": 10,
+   "label": "Adhyaya 1, Shloka 10",
+   "shloka": "यत्र विश्वमिदं भाति कल्पितं रज्जुसर्पवत्।\n\nआनन्दपरमानन्दः स बोधस्त्वं सुखं चर।।\n ",
+   "translation": "That in which this universe appears, imagined like a snake in a rope, that bliss, supreme bliss, that awareness, you are; wander happily."
+  },
+  {
+   "section": "1",
+   "verse": 11,
+   "label": "Adhyaya 1, Shloka 11",
+   "shloka": "मुक्ताभिमानी मुक्तो हि बद्धो बद्धाभिमान्यपि।\n\nकिंवदन्तीह सत्येयं या मतिः सा गतिर्भवेत्।।\n ",
+   "translation": "One who considers himself free is indeed free, and one who considers himself bound remains bound. True is the popular saying here in this world: as one thinks, so one becomes."
+  },
+  {
+   "section": "1",
+   "verse": 12,
+   "label": "Adhyaya 1, Shloka 12",
+   "shloka": "आत्मा साक्षी विभुः पूर्ण एको मुक्तश्चिदक्रियः।\n\nअसङ्गो निस्पृहः शान्तो भ्रमात्संसारवानिव।।\n ",
+   "translation": "The Self is the witness, all-pervading, complete, one, free, pure consciousness, actionless, unattached, desireless and at peace. Only through delusion does it appear to be caught in saṃsāra."
+  },
+  {
+   "section": "1",
+   "verse": 13,
+   "label": "Adhyaya 1, Shloka 13",
+   "shloka": "कूटस्थं बोधमद्वैतमात्मानं परिभावय।\n\nआभासोऽहं भ्रमं मुक्त्वा भावं बाह्यमथान्तरं।।\n ",
+   "translation": "Meditate on the Self as immovable awareness, free of duality, having let go of the delusion \"I am a mere reflection\" and of every state, outer as well as inner."
+  },
+  {
+   "section": "1",
+   "verse": 14,
+   "label": "Adhyaya 1, Shloka 14",
+   "shloka": "देहाभिमानपाशेन चिरं बद्धोऽसि पुत्रक।\n\nबोधोऽहं ज्ञानखड्गेन तन्निष्कृत्य सुखी भव।।\n ",
+   "translation": "For a long time, my son, you have been bound by the noose of identification with the body. Cutting it with the sword of the knowledge 'I am awareness,' be happy."
+  },
+  {
+   "section": "1",
+   "verse": 15,
+   "label": "Adhyaya 1, Shloka 15",
+   "shloka": "निःसङ्गो निष्क्रियोऽसि त्वं स्वप्रकाशो निरञ्जनः।\n\nअयमेव हि ते बन्धः समाधिमनुतिष्ठसि।।\n ",
+   "translation": "You are unattached, actionless, self-luminous and spotless. This indeed is your bondage: that you practise samādhi."
+  },
+  {
+   "section": "1",
+   "verse": 16,
+   "label": "Adhyaya 1, Shloka 16",
+   "shloka": "त्वया व्याप्तमिदं विश्वं त्वयि प्रोतं यथार्थतः।\n\nशुद्धबुद्धस्वरूपस्त्वं मा गमः क्षुद्रचित्तताम्।।\n ",
+   "translation": "This universe is pervaded by you and truly strung upon you. You are by nature pure consciousness; do not fall into smallness of mind."
+  },
+  {
+   "section": "1",
+   "verse": 17,
+   "label": "Adhyaya 1, Shloka 17",
+   "shloka": "निरपेक्षो निर्विकारो निर्भरः शीतलाशयः।\n\nअगाधबुद्धिरक्षुब्धो भव चिन्मात्रवासनः।।\n ",
+   "translation": "Be free of expectation, changeless, full and complete, cool of heart, of unfathomable understanding, and unperturbed, with your sole inclination resting in pure consciousness."
+  },
+  {
+   "section": "1",
+   "verse": 18,
+   "label": "Adhyaya 1, Shloka 18",
+   "shloka": "साकारमनृतं विद्धि निराकारं तु निश्चलम्।\n\nएतत्तत्त्वोपदेशेन न पुनर्भवसम्भवः।।\n ",
+   "translation": "Know that what has form is unreal, and that the formless is unmoving and permanent. Through this instruction in the truth, there is no further possibility of rebirth."
+  },
+  {
+   "section": "1",
+   "verse": 19,
+   "label": "Adhyaya 1, Shloka 19",
+   "shloka": "यथैवादर्शमध्यस्थे रूपेऽन्तः परितस्तु सः।\n\nतथैवास्मिन्शरीरेऽन्तः परितः परमेश्वरः।।\n ",
+   "translation": "Just as the mirror exists both within and all around the form reflected in it, so the Supreme Lord exists both within and all around this body."
+  },
+  {
+   "section": "1",
+   "verse": 20,
+   "label": "Adhyaya 1, Shloka 20",
+   "shloka": "एकं सर्वगतं व्योम बहिरन्तर्यथा घटे।\n\nनित्यं निरन्तरं ब्रह्म सर्वभूतगणे तथा।।\n ",
+   "translation": "Just as the one all-pervading space is both outside and inside a pot, so the eternal, uninterrupted Brahman exists in the whole multitude of beings."
+  },
+  {
+   "section": "2",
+   "verse": 1,
+   "label": "Adhyaya 2, Shloka 1",
+   "shloka": "जनक उवाच\n\nअहो निरञ्जनः शान्तो बोधोऽहं प्रकृतेः परः।\n\nएतावन्तमहं कालं मोहेनैव विडम्बितः।।\n ",
+   "translation": "Janaka said: Ah, I am stainless, tranquil, pure awareness, beyond nature. All this time I have been mocked by delusion alone."
+  },
+  {
+   "section": "2",
+   "verse": 2,
+   "label": "Adhyaya 2, Shloka 2",
+   "shloka": "यथा प्रकाशयाम्येको देहमेनं तथा जगत्।\n\nअतो मम जगत्सर्वमथवा न च किंचन।।\n ",
+   "translation": "Just as I alone illumine this body, so too do I illumine the world. Therefore the whole world is mine, or else nothing at all is mine."
+  },
+  {
+   "section": "2",
+   "verse": 3,
+   "label": "Adhyaya 2, Shloka 3",
+   "shloka": "सशरीरमहो विश्वं परित्यज्य मयाधुना।\n\nकुतश्चित्कौशलादेव परमात्मा विलोक्यते।।\n ",
+   "translation": "Ah! Having now renounced the universe together with the body, I behold the Supreme Self through some skill alone."
+  },
+  {
+   "section": "2",
+   "verse": 4,
+   "label": "Adhyaya 2, Shloka 4",
+   "shloka": "यथा न तोयतो भिन्नास्तरङ्गाः फेनबुद्बुदाः।\n\nआत्मनो न तथा भिन्नं विश्वमात्मविनिर्गतम्।।\n ",
+   "translation": "Just as waves, foam and bubbles are not different from water, so the universe, which has emanated from the Self, is not different from the Self."
+  },
+  {
+   "section": "2",
+   "verse": 5,
+   "label": "Adhyaya 2, Shloka 5",
+   "shloka": "तन्तुमात्रो भवेदेव पटो यद्वद्विचारितः।\n\nआत्मतन्मत्रमेवेदं तद्वद्विश्वं विचारितम्।।\n ",
+   "translation": "Just as a cloth, when examined, turns out to be nothing but thread, so this universe, when examined, is nothing but the Self alone."
+  },
+  {
+   "section": "2",
+   "verse": 6,
+   "label": "Adhyaya 2, Shloka 6",
+   "shloka": "यथैवेक्षुरसे कॢप्ता तेन व्याप्तैव शर्करा।\n\nतथा विश्वं मयि कॢप्तं मया व्याप्तं निरन्तरम्।।\n ",
+   "translation": "Just as sugar, formed in the juice of the sugarcane, is wholly pervaded by that juice, so the universe, imagined in me, is pervaded by me through and through."
+  },
+  {
+   "section": "2",
+   "verse": 7,
+   "label": "Adhyaya 2, Shloka 7",
+   "shloka": "आत्माज्ञानाज्जगद्भाति आत्मज्ञानान्न भासते।\n\nरज्ज्वज्ञानादहिर्भाति तज्ज्ञानाद्भासते न हि।।\n ",
+   "translation": "From ignorance of the Self the world appears; from knowledge of the Self it does not appear. From ignorance of the rope a snake appears; from knowledge of it, the snake indeed does not appear."
+  },
+  {
+   "section": "2",
+   "verse": 8,
+   "label": "Adhyaya 2, Shloka 8",
+   "shloka": "प्रकाशो मे निजं रूपं नातिरिक्तोऽस्म्यहं ततः।\n\nयदा प्रकाशते विश्वं तदाहम्भास एव हि।।\n ",
+   "translation": "Light is my own true form; I am nothing other than that. When the universe shines forth, it is I alone who shine."
+  },
+  {
+   "section": "2",
+   "verse": 9,
+   "label": "Adhyaya 2, Shloka 9",
+   "shloka": "अहो विकल्पितं विश्वमज्ञानान्मयि भासते।\n\nरूप्यं शुक्तौ फणी रज्जौ वारि सूर्यकरे यथा।।\n ",
+   "translation": "Ah! The universe, imagined through ignorance, appears in me, just as silver appears in mother-of-pearl, a snake in a rope, and water in the rays of the sun."
+  },
+  {
+   "section": "2",
+   "verse": 10,
+   "label": "Adhyaya 2, Shloka 10",
+   "shloka": "मत्तो विनिर्गतं विश्वं मय्येव लयमेष्यति।\n\nमृदि कुम्भो जले वीचिः कनके कटकं यथा।।\n ",
+   "translation": "The universe that has come forth from me will dissolve back into me alone, just as a pot returns to clay, a wave to water, and a bracelet to gold."
+  },
+  {
+   "section": "2",
+   "verse": 11,
+   "label": "Adhyaya 2, Shloka 11",
+   "shloka": "अहो अहं नमो मह्यं विनाशो यस्य नास्ति मे।\n\nब्रह्मादिस्तम्बपर्यन्तं जगन्नाशेऽपि तिष्ठतः।।\n ",
+   "translation": "Wonderful am I! Salutation to myself, for whom there is no destruction, who remain standing even when the world, from Brahmā down to a tuft of grass, is destroyed."
+  },
+  {
+   "section": "2",
+   "verse": 12,
+   "label": "Adhyaya 2, Shloka 12",
+   "shloka": "अहो अहं नमो मह्यं एकोऽहं देहवानपि।\n\nक्वचिन्न गन्ता नागन्ता व्याप्य विश्वमवस्थितः।।\n ",
+   "translation": "Wonderful am I! Salutations to myself! Though I possess a body, I am one; I neither go anywhere nor come from anywhere, but abide pervading the whole universe."
+  },
+  {
+   "section": "2",
+   "verse": 13,
+   "label": "Adhyaya 2, Shloka 13",
+   "shloka": "अहो अहं नमो मह्यं दक्षो नास्तीह मत्समः।\n\nअसंस्पृश्य शरीरेण येन विश्वं चिरं धृतम्।।\n ",
+   "translation": "Wonderful am I! Salutations to myself! There is no one here as skilful as I, by whom this universe has long been upheld without ever touching it with the body."
+  },
+  {
+   "section": "2",
+   "verse": 14,
+   "label": "Adhyaya 2, Shloka 14",
+   "shloka": "अहो अहं नमो मह्यं यस्य मे नास्ति किंचन।\n\nअथवा यस्य मे सर्वं यद्वाङ्मनसगोचरम्।।\n ",
+   "translation": "Wonderful am I! Salutations to myself, to whom nothing at all belongs, or else to whom belongs everything that lies within the range of speech and mind."
+  },
+  {
+   "section": "2",
+   "verse": 15,
+   "label": "Adhyaya 2, Shloka 15",
+   "shloka": "ज्ञानं ज्ञेयं तथा ज्ञाता त्रितयं नास्ति वास्तवम्।\n\nअज्ञानाद्भाति यत्रेदं सोऽहमस्मि निरञ्जनः।।\n ",
+   "translation": "Knowledge, the known, and likewise the knower: this triad does not truly exist. I am that Stainless One in whom this appears through ignorance."
+  },
+  {
+   "section": "2",
+   "verse": 16,
+   "label": "Adhyaya 2, Shloka 16",
+   "shloka": "द्वैतमूलमहो दुःखं नान्यत्तस्यास्ति भेषजम्।\n\nदृश्यमेतन्मृषा सर्वं एकोऽहं चिद्रसोऽमलः।।\n ",
+   "translation": "Ah, suffering is rooted in duality, and there is no other remedy for it than this: all this that is seen is false, and I am the One, the stainless essence of consciousness."
+  },
+  {
+   "section": "2",
+   "verse": 17,
+   "label": "Adhyaya 2, Shloka 17",
+   "shloka": "बोधमात्रोऽहमज्ञानादुपधिः कल्पितो मया।\n\nएवं विमृशतो नित्यं निर्विकल्पे स्थितिर्मम।।\n ",
+   "translation": "I am pure awareness alone; out of ignorance I have imagined limiting adjuncts upon myself. Reflecting thus constantly, I abide in the changeless state beyond all mental constructs."
+  },
+  {
+   "section": "2",
+   "verse": 18,
+   "label": "Adhyaya 2, Shloka 18",
+   "shloka": "न मे बन्धोऽस्ति मोक्षो वा भ्रान्तिः शान्ता निराश्रया।\n\nअहो मयि स्थितं विश्वं वस्तुतो न मयि स्थितम्।।\n ",
+   "translation": "For me there is neither bondage nor liberation; delusion, having lost its support, has come to rest. Wonderful! The universe abides in me, yet in truth it does not abide in me."
+  },
+  {
+   "section": "2",
+   "verse": 19,
+   "label": "Adhyaya 2, Shloka 19",
+   "shloka": "सशरीरमिदं विश्वं न किंचिदिति निश्चितम्।\n\nशुद्धचिन्मात्र आत्मा च तत्कस्मिन्कल्पनाधुना।।\n ",
+   "translation": "It is certain that this universe, together with the body, is nothing at all, and the Self is pure consciousness alone; so in what could imagination now take hold?"
+  },
+  {
+   "section": "2",
+   "verse": 20,
+   "label": "Adhyaya 2, Shloka 20",
+   "shloka": "शरीरं स्वर्गनरकौ बन्धमोक्षौ भयं तथा।\n\nकल्पनामात्रमेवैतत्किं मे कार्यं चिदात्मनः।।\n ",
+   "translation": "The body, heaven and hell, bondage and liberation, and fear too, all this is mere imagination. What have I to do with any of it, I whose very self is pure consciousness?"
+  },
+  {
+   "section": "2",
+   "verse": 21,
+   "label": "Adhyaya 2, Shloka 21",
+   "shloka": "अहो जनसमूहेऽपि न द्वैतं पश्यतो मम।\n\nअरण्यमिव संवृत्तं क्व रतिं करवाण्यहम्।।\n ",
+   "translation": "Oh, even in a crowd of people, for me who sees no duality, it has become like a wilderness; where should I take delight?"
+  },
+  {
+   "section": "2",
+   "verse": 22,
+   "label": "Adhyaya 2, Shloka 22",
+   "shloka": "नाहम्देहो न मे देहो जीवो नाहमहं हि चित्।\n\nअयमेव हि मे बन्ध आसीत्या जीविते स्पृहा।।\n ",
+   "translation": "I am not the body, nor is the body mine; I am not the individual soul, for I am pure consciousness. This alone was my bondage: the craving that I had for life."
+  },
+  {
+   "section": "2",
+   "verse": 23,
+   "label": "Adhyaya 2, Shloka 23",
+   "shloka": "अहो भुवनकल्लोलैर्विचित्रैर्द्राक्समुत्थितम्।\n\nमय्यनन्तमहाम्भोधौ चित्तवाते समुद्यते।।\n ",
+   "translation": "Wonder! In me, the infinite great ocean, when the wind of the mind rises up, there is at once an upsurge of manifold waves of worlds."
+  },
+  {
+   "section": "2",
+   "verse": 24,
+   "label": "Adhyaya 2, Shloka 24",
+   "shloka": "मय्यनन्तमहाम्भोधौ चित्तवाते प्रशाम्यति।\n\nअभाग्याज्जीववणिजो जगत्पोतो विनश्वरः।।\n ",
+   "translation": "When the wind of the mind grows calm in me, the infinite great ocean, the ship of the world, to the ill fortune of the hapless merchant that is the individual soul, is bound to perish."
+  },
+  {
+   "section": "2",
+   "verse": 25,
+   "label": "Adhyaya 2, Shloka 25",
+   "shloka": "मय्यनन्तमहाम्भोधावाश्चर्यं जीववीचयः।\n\nउद्यन्ति घ्नन्ति खेलन्ति प्रविशन्ति स्वभावतः।।\n ",
+   "translation": "How wonderful! In me, the boundless great ocean, the waves of individual souls by their very nature rise, strike one another, play, and sink back in."
+  },
+  {
+   "section": "3",
+   "verse": 1,
+   "label": "Adhyaya 3, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nअविनाशिनमात्मानमेकं विज्ञाय तत्त्वतः।\n\nतवात्मज्ञस्य धीरस्य कथमर्थार्जने रतिः।।\n ",
+   "translation": "Having truly known the Self as indestructible and one, how can you, a steadfast knower of the Self, take delight in the acquisition of wealth?"
+  },
+  {
+   "section": "3",
+   "verse": 2,
+   "label": "Adhyaya 3, Shloka 2",
+   "shloka": "आत्माज्ञानादहो प्रीतिर्विषयभ्रमगोचरे।\n\nशुक्तेरज्ञानतो लोभो यथा रजतविभ्रमे।।\n ",
+   "translation": "Ah, from ignorance of the Self arises delight in the sphere of the illusion of sense-objects, just as, from ignorance of the mother-of-pearl, greed arises in the illusion that it is silver."
+  },
+  {
+   "section": "3",
+   "verse": 3,
+   "label": "Adhyaya 3, Shloka 3",
+   "shloka": "विश्वं स्फुरति यत्रेदं तरङ्गा इव सागरे।\n\nसोऽहमस्मीति विज्ञाय किं दीन इव धावसि।।\n ",
+   "translation": "Having realized, \"I am That in which this universe shimmers like waves upon the ocean,\" why do you run about like a wretched man?"
+  },
+  {
+   "section": "3",
+   "verse": 4,
+   "label": "Adhyaya 3, Shloka 4",
+   "shloka": "श्रुत्वापि शुद्धचैतन्यमात्मानमतिसुन्दरम्।\n\nउपस्थेत्यन्तसंसक्तो मालिन्यमधिगच्छति।।\n ",
+   "translation": "Even after hearing that the Self is pure consciousness and supremely beautiful, one who remains utterly attached to sexual pleasure falls into impurity."
+  },
+  {
+   "section": "3",
+   "verse": 5,
+   "label": "Adhyaya 3, Shloka 5",
+   "shloka": "सर्वभूतेषु चात्मानं सर्वभूतानि चात्मनि।\n\nमुनेर्जानत आश्चर्यं ममत्वमनुवर्तते।।\n ",
+   "translation": "It is astonishing that the sense of 'mine' still persists in the sage who knows the Self in all beings and all beings in the Self!"
+  },
+  {
+   "section": "3",
+   "verse": 6,
+   "label": "Adhyaya 3, Shloka 6",
+   "shloka": "आस्थितः परमाद्वैतं मोक्षार्थेऽपि व्यवस्थितः।\n\nआश्चर्यं कामवशगो विकलः केलिशिक्षया।।\n ",
+   "translation": "It is a wonder that one who has taken his stand in the supreme non-duality and is firmly set upon the goal of liberation should still be under the sway of desire, unsettled by the practice of amorous play."
+  },
+  {
+   "section": "3",
+   "verse": 7,
+   "label": "Adhyaya 3, Shloka 7",
+   "shloka": "उद्भूतं ज्ञानदुर्मित्रमवधार्यातिदुर्बलः।\n\nआश्चर्यं काममाकाङ्क्षेत्कालमन्तमनुश्रितः।।\n ",
+   "translation": "Though he has recognized the enemy of knowledge that has arisen, it is a wonder that one who is utterly feeble and has reached his final hour should still eagerly long for it."
+  },
+  {
+   "section": "3",
+   "verse": 8,
+   "label": "Adhyaya 3, Shloka 8",
+   "shloka": "इहामुत्र विरक्तस्य नित्यानित्यविवेकिनः।\n\nआश्चर्यं मोक्षकामस्य मोक्षादेव विभीषिका।।\n ",
+   "translation": "How strange it is that one who is detached from this world and the next, who discerns the eternal from the transient, and who longs for liberation should yet be terrified of liberation itself!"
+  },
+  {
+   "section": "3",
+   "verse": 9,
+   "label": "Adhyaya 3, Shloka 9",
+   "shloka": "धीरस्तु भोज्यमानोऽपि पीड्यमानोऽपि सर्वदा।\n\nआत्मानं केवलं पश्यन्न तुष्यति न कुप्यति।।\n ",
+   "translation": "But the wise one, whether being fed or being tormented, always seeing the Self as alone, is neither pleased nor angered."
+  },
+  {
+   "section": "3",
+   "verse": 10,
+   "label": "Adhyaya 3, Shloka 10",
+   "shloka": "चेष्टमानं शरीरं स्वं पश्यत्यन्यशरीरवत्।\n\nसंस्तवे चापि निन्दायां कथं क्षुभ्येत्महाशयः।।\n ",
+   "translation": "The great-souled one sees his own body in action as if it were the body of another; how then could he be disturbed by praise or by blame?"
+  },
+  {
+   "section": "3",
+   "verse": 11,
+   "label": "Adhyaya 3, Shloka 11",
+   "shloka": "मायामात्रमिदं विश्वं पश्यन्विगतकौतुकः।\n\nअपि संनिहिते मृत्यौ कथं त्रस्यति धीरधीः।।\n ",
+   "translation": "Seeing this universe as mere illusion, with all curiosity gone, how can one of steady mind fear even when death is near?"
+  },
+  {
+   "section": "3",
+   "verse": 12,
+   "label": "Adhyaya 3, Shloka 12",
+   "shloka": "निःस्पृहं मानसं यस्य नैराश्येऽपि महात्मनः।\n\nतस्यात्मज्ञानतृप्तस्य तुलना केन जायते।।\n ",
+   "translation": "The great soul whose mind is free from desire even in the absence of all hope, who is content with the knowledge of the Self, with whom can he be compared?"
+  },
+  {
+   "section": "3",
+   "verse": 13,
+   "label": "Adhyaya 3, Shloka 13",
+   "shloka": "स्वभावादेव जानानो दृश्यमेतन्न किंचन।\n\nइदं ग्राह्यमिदं त्याज्यं स किं पश्यति धीरधीः।।\n ",
+   "translation": "Knowing by his very nature that this visible world is nothing at all, what could the one of steady intellect see as 'this is to be grasped' and 'this is to be abandoned'?"
+  },
+  {
+   "section": "3",
+   "verse": 14,
+   "label": "Adhyaya 3, Shloka 14",
+   "shloka": "अन्तस्त्यक्तकषायस्य निर्द्वन्द्वस्य निराशिषः।\n\nयदृच्छयागतो भोगो न दुःखाय न तुष्टये।।\n ",
+   "translation": "For one who has inwardly cast off all impurities, who is free from the pairs of opposites and without desire, enjoyment that comes of its own accord brings neither sorrow nor satisfaction."
+  },
+  {
+   "section": "4",
+   "verse": 1,
+   "label": "Adhyaya 4, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nहन्तात्मज्ञस्य धीरस्य खेलतो भोगलीलया।\n\nन हि संसारवाहीकैर्मूढैः सह समानता।।\n ",
+   "translation": "Aṣṭāvakra said: Ah, the steadfast knower of the Self, who plays at the game of enjoyment, has no likeness at all to the deluded beasts of burden of saṃsāra."
+  },
+  {
+   "section": "4",
+   "verse": 2,
+   "label": "Adhyaya 4, Shloka 2",
+   "shloka": "यत्पदं प्रेप्सवो दीनाः शक्राद्याः सर्वदेवताः।\n\nअहो तत्र स्थितो योगी न हर्षमुपगच्छति।।\n ",
+   "translation": "That state which Śakra and all the other gods long to attain, wretched in their craving: lo, the yogī abiding there does not give way to elation."
+  },
+  {
+   "section": "4",
+   "verse": 3,
+   "label": "Adhyaya 4, Shloka 3",
+   "shloka": "तज्ज्ञस्य पुण्यपापाभ्यां स्पर्शो ह्यन्तर्न जायते।\n\nन ह्याकाशस्य धूमेन दृश्यमानापि सङ्गति।।\n ",
+   "translation": "For the one who knows That, no contact with merit and sin arises within, just as the sky has no connection with smoke, even though such a connection appears to be seen."
+  },
+  {
+   "section": "4",
+   "verse": 4,
+   "label": "Adhyaya 4, Shloka 4",
+   "shloka": "आत्मैवेदं जगत्सर्वं ज्ञातं येन महात्मना।\n\nयदृच्छया वर्तमानं तं निषेद्धुं क्षमेत कः।।\n ",
+   "translation": "Who could restrain that great-souled one, living as he pleases, by whom this whole world has been known to be the Self alone?"
+  },
+  {
+   "section": "4",
+   "verse": 5,
+   "label": "Adhyaya 4, Shloka 5",
+   "shloka": "आ ब्रह्मस्तम्बपर्यन्ते भूतग्रामे चतुर्विधे।\n\nविज्ञस्यैव हि सामर्थ्यमिच्छानिच्छाविवर्जने।।\n ",
+   "translation": "In the fourfold multitude of beings, from Brahmā down to a tuft of grass, it is the man of knowledge alone who has the capacity to renounce both desire and aversion."
+  },
+  {
+   "section": "4",
+   "verse": 6,
+   "label": "Adhyaya 4, Shloka 6",
+   "shloka": "आत्मानमद्वयं कश्चिज्जानाति जगदीश्वरं।\n\nयद्वेत्ति तत्स कुरुते न भयं तस्य कुत्रचित्।।\n ",
+   "translation": "Some rare one knows the Self as non-dual, as the world and as the Lord. Whatever he knows, that he does, and for him there is no fear anywhere."
+  },
+  {
+   "section": "5",
+   "verse": 2,
+   "label": "Adhyaya 5, Shloka 2",
+   "shloka": "न ते सङ्गोऽस्ति केनापि किं शुद्धस्त्यक्तुमिच्छसि।\n\nसङ्घातविलयं कुर्वन्नेवमेव लयं व्रज।।\n ",
+   "translation": "You have no attachment to anything at all; pure as you are, what is it that you wish to renounce? Bringing about the dissolution of the bodily aggregate, in just this way enter into dissolution."
+  },
+  {
+   "section": "5",
+   "verse": 3,
+   "label": "Adhyaya 5, Shloka 3",
+   "shloka": "उदेति भवतो विश्वं वारिधेरिव बुद्बुदः।\n\nइति ज्ञात्वैकमात्मानमेवमेव लयं व्रज।।\n ",
+   "translation": "The universe rises from you like a bubble from the ocean. Knowing thus that the Self is one, in just this way enter into dissolution."
+  },
+  {
+   "section": "5",
+   "verse": 4,
+   "label": "Adhyaya 5, Shloka 4",
+   "shloka": "प्रत्यक्षमप्यवस्तुत्वाद्विश्वं नास्त्यमले त्वयि।\n\nरज्जुसर्प इव व्यक्तमेवमेव लयं व्रज।।\n ",
+   "translation": "Though it is plainly perceived, the universe, being unreal, does not exist in you who are stainless, like the snake seen in a rope. Knowing this, enter into dissolution."
+  },
+  {
+   "section": "5",
+   "verse": 5,
+   "label": "Adhyaya 5, Shloka 5",
+   "shloka": "समदुःखसुखः पूर्ण आशानैराश्ययोः समः।\n\nसमजीवितमृत्युः सन्नेवमेव लयं व्रज।।\n ",
+   "translation": "Being the same in pain and pleasure, full, the same in hope and despair, the same in life and death, attain dissolution even thus."
+  },
+  {
+   "section": "6",
+   "verse": 1,
+   "label": "Adhyaya 6, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nआकाशवदनन्तोऽहं घटवत्प्रकृतं जगत्।\n\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः।।\n ",
+   "translation": "Aṣṭāvakra said: I am infinite like space, and the world of nature is like a pot. This is true knowledge; therefore there is neither renouncing it, nor grasping it, nor dissolving it."
+  },
+  {
+   "section": "6",
+   "verse": 2,
+   "label": "Adhyaya 6, Shloka 2",
+   "shloka": "महोदधिरिवाहं स प्रपञ्चो वीचिसंनिभः।\n\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः।।\n ",
+   "translation": "I am like the great ocean, and that manifold world is like a wave. This is knowledge, and so there is no renouncing of it, no grasping, no dissolution."
+  },
+  {
+   "section": "6",
+   "verse": 3,
+   "label": "Adhyaya 6, Shloka 3",
+   "shloka": "अहं स शुक्तिसङ्काशो रूप्यवद्विश्वकल्पना।\n\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः।।\n ",
+   "translation": "I am That, like the mother-of-pearl, and the imagined universe is like the silver seen in it: this is knowledge. So for this there is no renouncing, no grasping, and no dissolving."
+  },
+  {
+   "section": "6",
+   "verse": 4,
+   "label": "Adhyaya 6, Shloka 4",
+   "shloka": "अहं वा सर्वभूतेषु सर्वभूतान्यथो मयि।\n\nइति ज्ञानं तथैतस्य न त्यागो न ग्रहो लयः।।\n ",
+   "translation": "\"I am in all beings, and all beings are in me\": such is knowledge. So for this there is neither renouncing, nor grasping, nor dissolution."
+  },
+  {
+   "section": "7",
+   "verse": 1,
+   "label": "Adhyaya 7, Shloka 1",
+   "shloka": "जनक उवाच\n\nमय्यनन्तमहाम्भोधौ विश्वपोत इतस्ततः।\n\nभ्रमति स्वान्तवातेन न ममास्त्यसहिष्णुता।।\n ",
+   "translation": "In me, the boundless great ocean, the ship of the universe drifts here and there, driven by the wind of the mind; yet I feel no impatience."
+  },
+  {
+   "section": "7",
+   "verse": 2,
+   "label": "Adhyaya 7, Shloka 2",
+   "shloka": "मय्यनन्तमहाम्भोधौ जगद्वीचिः स्वभावतः।\n\nउदेतु वस्तमायातु न मे वृद्धिर्न च क्षतिः।।\n ",
+   "translation": "In me, the boundless great ocean, let the wave of the world rise or come to rest by its own nature; for me there is neither gain nor loss."
+  },
+  {
+   "section": "7",
+   "verse": 3,
+   "label": "Adhyaya 7, Shloka 3",
+   "shloka": "मय्यनन्तमहाम्भोधौ विश्वं नाम विकल्पना।\n\nअतिशान्तो निराकार एतदेवाहमास्थितः।।\n ",
+   "translation": "In me, the infinite great ocean, what is called the universe is a mere imagining. Utterly tranquil and formless, in this alone do I abide."
+  },
+  {
+   "section": "7",
+   "verse": 4,
+   "label": "Adhyaya 7, Shloka 4",
+   "shloka": "नात्मा भावेषु नो भावस्तत्रानन्ते निरञ्जने।\n\nइत्यसक्तोऽस्पृहः शान्त एतदेवाहमास्थितः।।\n ",
+   "translation": "The Self is not in things, nor is any thing in that infinite and stainless One. Knowing this, I am unattached, free of desire, and at peace; in this alone I abide."
+  },
+  {
+   "section": "7",
+   "verse": 5,
+   "label": "Adhyaya 7, Shloka 5",
+   "shloka": "अहो चिन्मात्रमेवाहमिन्द्रजालोपमं जगत्।\n\nअतो मम कथं कुत्र हेयोपादेयकल्पना।।\n ",
+   "translation": "Ah, I am pure consciousness alone, and the world is like a magician's illusion. How then, and where, could there be for me any notion of what is to be rejected or accepted?"
+  },
+  {
+   "section": "8",
+   "verse": 2,
+   "label": "Adhyaya 8, Shloka 2",
+   "shloka": "तदा बन्धो यदा चित्तं किंचिद्वाञ्छति शोचति।\n\nकिंचिन्मुञ्चति गृह्णाति किंचिद्धृष्यति कुप्यति।।\n ",
+   "translation": "Bondage is when the mind desires something or grieves over something, gives up something or takes hold of something, is delighted by something or is angered by something."
+  },
+  {
+   "section": "8",
+   "verse": 3,
+   "label": "Adhyaya 8, Shloka 3",
+   "shloka": "तदा मुक्तिर्यदा चित्तं न वाञ्छति न शोचति।\n\nन मुञ्चति न गृह्णाति न हृष्यति न कुप्यति।।\n ",
+   "translation": "Liberation is when the mind does not desire, does not grieve, does not reject, does not grasp, does not rejoice, and does not become angry."
+  },
+  {
+   "section": "8",
+   "verse": 4,
+   "label": "Adhyaya 8, Shloka 4",
+   "shloka": "तदा बन्धो यदा चित्तं सक्तं कास्वपि दृष्टिषु।\n\nतदा मोक्षो यदा चित्तमसक्तं सर्वदृष्टिषु।।\n ",
+   "translation": "There is bondage when the mind is attached to any views at all; there is liberation when the mind is unattached to all views."
+  },
+  {
+   "section": "8",
+   "verse": 5,
+   "label": "Adhyaya 8, Shloka 5",
+   "shloka": "यदा नाहं तदा मोक्षो यदाहं बन्धनं तदा।\n\nमत्वेति हेलया किंचित्मा गृहाण विमुञ्च मा।।\n ",
+   "translation": "When there is no \"I,\" then there is liberation; when there is \"I,\" then there is bondage. Knowing this, effortlessly, as if in play, neither grasp nor let go of anything."
+  },
+  {
+   "section": "9",
+   "verse": 2,
+   "label": "Adhyaya 9, Shloka 2",
+   "shloka": "कृताकृते च द्वन्द्वानि कदा शान्तानि कस्य वा।\n\nएवं ज्ञात्वेह निर्वेदाद्भव त्यागपरोऽव्रती।।\n ",
+   "translation": "Things done and not done, and the pairs of opposites: when have they ever ceased, and for whom? Knowing this, here and now, through dispassion become one devoted to renunciation, free of vows."
+  },
+  {
+   "section": "9",
+   "verse": 3,
+   "label": "Adhyaya 9, Shloka 3",
+   "shloka": "कस्यापि तात धन्यस्य लोकचेष्टावलोकनात्।\n\nजीवितेच्छा बुभुक्षा च बुभुत्सोपशमः गताः।।\n ",
+   "translation": "Only for some rare blessed one, my dear, through observing the ways of the world, have the desire to live, the desire to enjoy, and the desire to know come to cessation."
+  },
+  {
+   "section": "9",
+   "verse": 4,
+   "label": "Adhyaya 9, Shloka 4",
+   "shloka": "अनित्यं सर्वमेवेदं तापत्रितयदूषितम्।\n\nअसारं निन्दितं हेयमिति निश्चित्य शाम्यति।।\n ",
+   "translation": "All this is indeed impermanent, corrupted by the threefold suffering, without substance, contemptible, and fit to be abandoned; having ascertained this, one becomes tranquil."
+  },
+  {
+   "section": "9",
+   "verse": 5,
+   "label": "Adhyaya 9, Shloka 5",
+   "shloka": "कोऽसौ कालो वयः किं वा यत्र द्वन्द्वानि नो नृणाम्।\n\nतान्युपेक्ष्य यथाप्राप्तवर्ती सिद्धिमवाप्नुयात्।।\n ",
+   "translation": "What time is that, or what age, in which the pairs of opposites do not beset us humans? Disregarding them and living with whatever comes of itself, one would attain perfection."
+  },
+  {
+   "section": "9",
+   "verse": 6,
+   "label": "Adhyaya 9, Shloka 6",
+   "shloka": "नाना मतं महर्षीणां साधूनां योगिनां तथा।\n\nदृष्ट्वा निर्वेदमापन्नः को न शाम्यति मानवः।।\n ",
+   "translation": "Seeing the diverse opinions of the great seers, the saints, and likewise the yogins, what man, having attained dispassion, does not become tranquil?"
+  },
+  {
+   "section": "9",
+   "verse": 7,
+   "label": "Adhyaya 9, Shloka 7",
+   "shloka": "कृत्वा मूर्तिपरिज्ञानं चैतन्यस्य न किं गुरुः।\n\nनिर्वेदसमतायुक्त्या यस्तारयति संसृतेः।।\n ",
+   "translation": "Is he not a guru who, having fully realized the true form of consciousness, carries one across the round of worldly existence by means of dispassion, equanimity and right reasoning?"
+  },
+  {
+   "section": "9",
+   "verse": 8,
+   "label": "Adhyaya 9, Shloka 8",
+   "shloka": "पश्य भूतविकारांस्त्वं भूतमात्रान्यथार्थतः।\n\nतत्क्षणाद्बन्धनिर्मुक्तः स्वरूपस्थो भविष्यसि।।\n ",
+   "translation": "See the modifications of the elements truly, as nothing but the elements; that very instant, freed from bondage, you will abide in your own true nature."
+  },
+  {
+   "section": "9",
+   "verse": 9,
+   "label": "Adhyaya 9, Shloka 9",
+   "shloka": "वासना एव संसार इति सर्वा विमुञ्च ताः।\n\nतत्त्यागो वासनात्यागात्स्थितिरद्य यथा तथा।।\n ",
+   "translation": "Desires alone are saṃsāra; knowing this, let go of them all. The renunciation of that comes from the renunciation of desires; then abide, now, just as things are."
+  },
+  {
+   "section": "10",
+   "verse": 1,
+   "label": "Adhyaya 10, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nविहाय वैरिणं काममर्थं चानर्थसङ्कुलम्।\n\nधर्ममप्येतयोर्हेतुं सर्वत्रानादरं कुरु।।\n ",
+   "translation": "Aṣṭāvakra said: Abandoning desire, the enemy, and wealth, which is fraught with misfortune, and even dharma, the cause of these two, cultivate indifference toward everything."
+  },
+  {
+   "section": "10",
+   "verse": 2,
+   "label": "Adhyaya 10, Shloka 2",
+   "shloka": "स्वप्नेन्द्रजालवत्पश्य दिनानि त्रीणि पञ्च वा।\n\nमित्रक्षेत्रधनागारदारदायादिसम्पदः।।\n ",
+   "translation": "Look upon friends, lands, wealth, houses, wives, inheritances and all such possessions as a dream or a magician's illusion, lasting only three or five days."
+  },
+  {
+   "section": "10",
+   "verse": 3,
+   "label": "Adhyaya 10, Shloka 3",
+   "shloka": "यत्र यत्र भवेत्तृष्णा संसारं विद्धि तत्र वै।\n\nप्रौढवैराग्यमाश्रित्य वीततृष्णः सुखी भव।।\n ",
+   "translation": "Wherever there is craving, know that there indeed is saṃsāra. Taking refuge in mature dispassion, be free of craving and be happy."
+  },
+  {
+   "section": "10",
+   "verse": 4,
+   "label": "Adhyaya 10, Shloka 4",
+   "shloka": "तृष्णामात्रात्मको बन्धस्तन्नाशो मोक्ष उच्यते।\n\nभावसंसक्तिमात्रेण प्राप्तितुष्टिर्मुहुर्मुहुः।।\n ",
+   "translation": "Bondage consists of craving alone, and its destruction is called liberation. It is merely through attachment to things that the satisfaction of attaining them arises, again and again."
+  },
+  {
+   "section": "10",
+   "verse": 5,
+   "label": "Adhyaya 10, Shloka 5",
+   "shloka": "त्वमेकश्चेतनः शुद्धो जडं विश्वमसत्तथा।\n\nअविद्यापि न किंचित्सा का बुभुत्सा तथापि ते।।\n ",
+   "translation": "You alone are pure consciousness; the world is inert and likewise unreal. Even ignorance is nothing at all, so what desire to know can you still have?"
+  },
+  {
+   "section": "10",
+   "verse": 6,
+   "label": "Adhyaya 10, Shloka 6",
+   "shloka": "राज्यं सुताः कलत्राणि शरीराणि सुखानि च।\n\nसंसक्तस्यापि नष्टानि तव जन्मनि जन्मनि।।\n ",
+   "translation": "Kingdom, sons, wives, bodies and pleasures have perished for you in birth after birth, even though you were attached to them."
+  },
+  {
+   "section": "10",
+   "verse": 7,
+   "label": "Adhyaya 10, Shloka 7",
+   "shloka": "अलमर्थेन कामेन सुकृतेनापि कर्मणा।\n\nएभ्यः संसारकान्तारे न विश्रान्तमभून्मनः।।\n ",
+   "translation": "Enough of wealth, of desire, and even of virtuous deeds! Through these the mind has found no rest in the wilderness of saṃsāra."
+  },
+  {
+   "section": "10",
+   "verse": 8,
+   "label": "Adhyaya 10, Shloka 8",
+   "shloka": "कृतं न कति जन्मानि कायेन मनसा गिरा।\n\nदुःखमायासदं कर्म तदद्याप्युपरम्यताम्।।\n ",
+   "translation": "Through how many births has painful and wearying action not been done with body, mind and speech? Let it cease, at least now."
+  },
+  {
+   "section": "11",
+   "verse": 1,
+   "label": "Adhyaya 11, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nभावाभावविकारश्च स्वभावादिति निश्चयी।\n\nनिर्विकारो गतक्लेशः सुखेनैवोपशाम्यति।।\n ",
+   "translation": "Aṣṭāvakra said: He who is certain that existence, non-existence and change arise from the very nature of things becomes changeless and free from affliction, and easily attains peace."
+  },
+  {
+   "section": "11",
+   "verse": 2,
+   "label": "Adhyaya 11, Shloka 2",
+   "shloka": "ईश्वरः सर्वनिर्माता नेहान्य इति निश्चयी।\n\nअन्तर्गलितसर्वाशः शान्तः क्वापि न सज्जते।।\n ",
+   "translation": "He who is firmly convinced that Īśvara is the maker of all and that there are no others here has all his inner desires dissolved; at peace, he clings to nothing anywhere."
+  },
+  {
+   "section": "11",
+   "verse": 3,
+   "label": "Adhyaya 11, Shloka 3",
+   "shloka": "आपदः सम्पदः काले दैवादेवेति निश्चयी।\n\nतृप्तः स्वस्थेन्द्रियो नित्यं न वाञ्छति न शोचति।।\n ",
+   "translation": "He who is certain that misfortunes and fortunes come in their due time from destiny alone is ever content, his senses at rest; he neither desires nor grieves."
+  },
+  {
+   "section": "11",
+   "verse": 4,
+   "label": "Adhyaya 11, Shloka 4",
+   "shloka": "सुखदुःखे जन्ममृत्यू दैवादेवेति निश्चयी।\n\nसाध्यादर्शी निरायासः कुर्वन्नपि न लिप्यते।।\n ",
+   "translation": "He who is firmly convinced that pleasure and pain, birth and death come from destiny alone, who merely looks upon what is to be accomplished and is free from strain, is not tainted even while acting."
+  },
+  {
+   "section": "11",
+   "verse": 5,
+   "label": "Adhyaya 11, Shloka 5",
+   "shloka": "चिन्तया जायते दुःखं नान्यथेहेति निश्चयी।\n\nतया हीनः सुखी शान्तः सर्वत्र गलितस्पृहः।।\n ",
+   "translation": "Sorrow arises from anxious thought and in no other way here; one who is firmly convinced of this, freed from it, is happy and at peace, his desires everywhere fallen away."
+  },
+  {
+   "section": "11",
+   "verse": 6,
+   "label": "Adhyaya 11, Shloka 6",
+   "shloka": "नाहं देहो न मे देहो बोधोऽहमिति निश्चयी।\n\nकैवल्यमिव सम्प्राप्तो न स्मरत्यकृतं कृतम्।।\n ",
+   "translation": "He who is firmly convinced, \"I am not the body, nor is the body mine; I am pure awareness,\" has, as it were, attained kaivalya, and no longer remembers what he has done or left undone."
+  },
+  {
+   "section": "11",
+   "verse": 7,
+   "label": "Adhyaya 11, Shloka 7",
+   "shloka": "आ ब्रह्मस्तम्बपर्यन्तमहमेवेति निश्चयी।\n\nनिर्विकल्पः शुचिः शान्तः प्राप्ताप्राप्तविनिर्वृतः।।\n ",
+   "translation": "He who is firmly convinced, \"From Brahmā down to a tuft of grass, I alone am all this,\" becomes free of mental constructions, pure and at peace, indifferent to what is gained and what is not gained."
+  },
+  {
+   "section": "11",
+   "verse": 8,
+   "label": "Adhyaya 11, Shloka 8",
+   "shloka": "नानाश्चर्यमिदं विश्वं न किंचिदिति निश्चयी।\n\nनिर्वासनः स्फूर्तिमात्रो न किंचिदिव शाम्यति।।\n ",
+   "translation": "One who is firmly convinced that this universe, a manifold wonder, is nothing at all becomes free of latent desires and is pure awareness alone; he is at peace, as though nothing existed."
+  },
+  {
+   "section": "12",
+   "verse": 1,
+   "label": "Adhyaya 12, Shloka 1",
+   "shloka": "जनक उवाच\n\nकायकृत्यासहः पूर्वं ततो वाग्विस्तरासहः।\n\nअथ चिन्तासहस्तस्मादेवमेवाहमास्थितः।।\n ",
+   "translation": "Janaka said: First I became intolerant of bodily action, then of extensive speech, and then of thought itself; therefore I abide just thus."
+  },
+  {
+   "section": "12",
+   "verse": 2,
+   "label": "Adhyaya 12, Shloka 2",
+   "shloka": "प्रीत्यभावेन शब्दादेरदृश्यत्वेन चात्मनः।\n\nविक्षेपैकाग्रहृदय एवमेवाहं आस्थितः।।\n ",
+   "translation": "Since there is no delight in sound and the other sense objects, and since the Self is not an object of perception, my heart is free from both distraction and one-pointedness, and thus indeed do I abide."
+  },
+  {
+   "section": "12",
+   "verse": 3,
+   "label": "Adhyaya 12, Shloka 3",
+   "shloka": "समाध्यासादिविक्षिप्तौ व्यवहारः समाधये।\n\nएवं विलोक्य नियममेवमेवाहमास्थितः।।\n ",
+   "translation": "For those distracted by notions of sameness, superimposition and the like, practice is undertaken for the sake of samādhi; having seen this rule thus, I abide just so."
+  },
+  {
+   "section": "12",
+   "verse": 4,
+   "label": "Adhyaya 12, Shloka 4",
+   "shloka": "हेयोपादेयविरहादेवं हर्षविषादयोः।\n\nअभावादद्य हे ब्रह्मन्नेवमेवाहमास्थितः।।\n ",
+   "translation": "Since there is nothing for me to reject or to accept, and likewise no joy or sorrow, now, O Brahman, I abide just thus."
+  },
+  {
+   "section": "12",
+   "verse": 5,
+   "label": "Adhyaya 12, Shloka 5",
+   "shloka": "आश्रमानाश्रमं ध्यानं चित्तस्वीकृतवर्जनम्।\n\nविकल्पं मम वीक्ष्यैतैरेवमेवाहमास्थितः।।\n ",
+   "translation": "Seeing that the stages of life and freedom from them, meditation, and the renunciation of what the mind has embraced only stir up mental distraction in me, I remain established just as I am."
+  },
+  {
+   "section": "12",
+   "verse": 6,
+   "label": "Adhyaya 12, Shloka 6",
+   "shloka": "कर्मानुष्ठानमज्ञानाद्यथैवोपरमस्तथा।\n\nबुद्ध्वा सम्यगिदं तत्त्वमेवमेवाहमास्थितः।।\n ",
+   "translation": "Just as the performance of action springs from ignorance, so too does its cessation. Having rightly understood this truth, I abide just as I am."
+  },
+  {
+   "section": "12",
+   "verse": 7,
+   "label": "Adhyaya 12, Shloka 7",
+   "shloka": "अचिन्त्यं चिन्त्यमानोऽपि चिन्तारूपं भजत्यसौ।\n\nत्यक्त्वा तद्भावनं तस्मादेवमेवाहमास्थितः।।\n ",
+   "translation": "Even while contemplating the Unthinkable, one still takes on a form of thought. Therefore, having abandoned that meditation, I abide just as I am."
+  },
+  {
+   "section": "12",
+   "verse": 8,
+   "label": "Adhyaya 12, Shloka 8",
+   "shloka": "एवमेव कृतं येन स कृतार्थो भवेदसौ।\n\nएवमेव स्वभावो यः स कृतार्थो भवेदसौ।।\n ",
+   "translation": "He by whom this has been done in just this way, he indeed attains the fulfillment of life's purpose; he whose very nature is just thus, he indeed attains the fulfillment of life's purpose."
+  },
+  {
+   "section": "13",
+   "verse": 1,
+   "label": "Adhyaya 13, Shloka 1",
+   "shloka": "जनक उवाच\n\nअकिंचनभवं स्वास्थ्यं कौपीनत्वेऽपि दुर्लभम्।\n\nत्यागादाने विहायास्मादहमासे यथासुखम्।।\n ",
+   "translation": "The ease that arises from having nothing at all is hard to attain even for one who wears only a loincloth. Therefore, having abandoned both renouncing and acquiring, I abide as I please."
+  },
+  {
+   "section": "13",
+   "verse": 2,
+   "label": "Adhyaya 13, Shloka 2",
+   "shloka": "कुत्रापि खेदः कायस्य जिह्वा कुत्रापि खिद्यते।\n\nमनः कुत्रापि तत्त्यक्त्वा पुरुषार्थे स्थितः सुखम्।।\n ",
+   "translation": "At times the body is weary, at times the tongue grows tired, at times the mind. Having abandoned all that, I abide happily in the true goal of human life."
+  },
+  {
+   "section": "13",
+   "verse": 3,
+   "label": "Adhyaya 13, Shloka 3",
+   "shloka": "कृतं किमपि नैव स्यादिति संचिन्त्य तत्त्वतः।\n\nयदा यत्कर्तुमायाति तत्कृत्वासे यथासुखम्।।\n ",
+   "translation": "Having reflected in truth that nothing whatsoever is ever really done, I do whatever comes to be done whenever it comes, and abide at ease."
+  },
+  {
+   "section": "13",
+   "verse": 4,
+   "label": "Adhyaya 13, Shloka 4",
+   "shloka": "कर्मनैष्कर्म्यनिर्बन्धभावा देहस्थयोगिनः।\n\nसंयोगायोगविरहादहमासे यथासुखम्।।\n ",
+   "translation": "Yogins who dwell in the body are given to insisting on action or on non-action; but because I am free of both union and separation, I abide as I please."
+  },
+  {
+   "section": "13",
+   "verse": 5,
+   "label": "Adhyaya 13, Shloka 5",
+   "shloka": "अर्थानर्थौ न मे स्थित्या गत्या न शयनेन वा।\n\nतिष्ठन्गच्छन्स्वपन्तस्मादहमासे यथासुखम्।।\n ",
+   "translation": "Neither gain nor loss comes to me from standing, from going, or from lying down. Therefore, whether standing, going, or sleeping, I abide at ease."
+  },
+  {
+   "section": "13",
+   "verse": 6,
+   "label": "Adhyaya 13, Shloka 6",
+   "shloka": "स्वपतो नास्ति मे हानिः सिद्धिर्यत्नवतो न वा।\n\nनाशोल्लासौ विहायास्मादहमासे यथासुखम्।।\n ",
+   "translation": "For me there is no loss while sleeping, nor gain while striving; therefore, abandoning both loss and elation, I abide as I please."
+  },
+  {
+   "section": "13",
+   "verse": 7,
+   "label": "Adhyaya 13, Shloka 7",
+   "shloka": "सुखादिरूपा नियमं भावेष्वालोक्य भूरिशः।\n\nशुभाशुभे विहायास्मादहमासे यथासुखम्।।\n ",
+   "translation": "Having observed again and again the fixed law within the states of being, which take the forms of pleasure and the rest, and having therefore given up both good and bad, I abide as I please."
+  },
+  {
+   "section": "14",
+   "verse": 1,
+   "label": "Adhyaya 14, Shloka 1",
+   "shloka": "जनक उवाच\n\nप्रकृत्या शून्यचित्तो यः प्रमादाद्भावभावनः।\n\nनिद्रितो बोधित इव क्षीणसंस्मरणो हि सः।।\n ",
+   "translation": "Janaka said: He whose mind is by nature empty, who thinks of things only through inadvertence, is like one who, though asleep, is awake; for his remembering of worldly existence has worn away."
+  },
+  {
+   "section": "14",
+   "verse": 2,
+   "label": "Adhyaya 14, Shloka 2",
+   "shloka": "क्व धनानि क्व मित्राणि क्व मे विषयदस्यवः।\n\nक्व शास्त्रं क्व च विज्ञानं यदा मे गलिता स्पृहा।।\n ",
+   "translation": "Where now is wealth, where are friends, where are those robbers, the sense-objects, for me? Where is scripture, and where is knowledge, now that my desire has melted away?"
+  },
+  {
+   "section": "14",
+   "verse": 3,
+   "label": "Adhyaya 14, Shloka 3",
+   "shloka": "विज्ञाते साक्षिपुरुषे परमात्मनि चेश्वरे।\n\nनैराश्ये बन्धमोक्षे च न चिन्ता मुक्तये मम।।\n ",
+   "translation": "Now that the Witness, the Puruṣa, the Supreme Self and the Lord, has been fully known, and there is freedom from desire with regard to both bondage and liberation, I have no anxiety about liberation."
+  },
+  {
+   "section": "14",
+   "verse": 4,
+   "label": "Adhyaya 14, Shloka 4",
+   "shloka": "अन्तर्विकल्पशून्यस्य बहिः स्वच्छन्दचारिणः।\n\nभ्रान्तस्येव दशास्तास्तास्तादृशा एव जानते।।\n ",
+   "translation": "Of one who is empty of mental constructs within and moves outwardly as he pleases, like a madman, the various states are known only to those who are like him."
+  },
+  {
+   "section": "15",
+   "verse": 1,
+   "label": "Adhyaya 15, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nयथातथोपदेशेन कृतार्थः सत्त्वबुद्धिमान्।\n\nआजीवमपि जिज्ञासुः परस्तत्र विमुह्यति।।\n ",
+   "translation": "A person of pure understanding reaches fulfilment through instruction given in any manner whatever, while another, though seeking to know throughout his whole life, remains bewildered about it."
+  },
+  {
+   "section": "15",
+   "verse": 2,
+   "label": "Adhyaya 15, Shloka 2",
+   "shloka": "मोक्षो विषयवैरस्यं बन्धो वैषयिको रसः।\n\nएतावदेव विज्ञानं यथेच्छसि तथा कुरु।।\n ",
+   "translation": "Liberation is the loss of taste for sense-objects; bondage is the relish for sense-objects. This much alone is true knowledge; now do as you wish."
+  },
+  {
+   "section": "15",
+   "verse": 3,
+   "label": "Adhyaya 15, Shloka 3",
+   "shloka": "वाग्मिप्राज्ञमहोद्योगं जनं मूकजडालसम्।\n\nकरोति तत्त्वबोधोऽयमतस्त्यक्तो बुभुक्षुभिः।।\n ",
+   "translation": "This knowledge of the truth makes an eloquent, wise and highly energetic person mute, dull and inactive; therefore it is shunned by those who crave enjoyment."
+  },
+  {
+   "section": "15",
+   "verse": 4,
+   "label": "Adhyaya 15, Shloka 4",
+   "shloka": "न त्वं देहो न ते देहो भोक्ता कर्ता न वा भवान्।\n\nचिद्रूपोऽसि सदा साक्षी निरपेक्षः सुखं चर।।\n ",
+   "translation": "You are not the body, nor is the body yours; you are neither the enjoyer nor the doer. You are of the nature of pure consciousness, ever the witness; free of all dependence, wander happily."
+  },
+  {
+   "section": "15",
+   "verse": 5,
+   "label": "Adhyaya 15, Shloka 5",
+   "shloka": "रागद्वेषौ मनोधर्मौ न मनस्ते कदाचन।\n\nनिर्विकल्पोऽसि बोधात्मा निर्विकारः सुखं चर।।\n ",
+   "translation": "Attachment and aversion are properties of the mind, and the mind is never yours. You are free of all mental constructs, consciousness itself, unchanging; move about happily."
+  },
+  {
+   "section": "15",
+   "verse": 6,
+   "label": "Adhyaya 15, Shloka 6",
+   "shloka": "सर्वभूतेषु चात्मानं सर्वभूतानि चात्मनि।\n\nविज्ञाय निरहंकारो निर्ममस्त्वं सुखी भव।।\n ",
+   "translation": "Having known the Self in all beings and all beings in the Self, be free from ego and free from the sense of 'mine,' and be happy."
+  },
+  {
+   "section": "15",
+   "verse": 7,
+   "label": "Adhyaya 15, Shloka 7",
+   "shloka": "विश्वं स्फुरति यत्रेदं तरङ्गा इव सागरे।\n\nतत्त्वमेव न सन्देहश्चिन्मूर्ते विज्वरो भव।।\n ",
+   "translation": "That in which this universe shimmers forth like waves upon the ocean, that you yourself are, there is no doubt. O embodiment of consciousness, be free from fever."
+  },
+  {
+   "section": "15",
+   "verse": 8,
+   "label": "Adhyaya 15, Shloka 8",
+   "shloka": "श्रद्धत्स्व तात श्रद्धत्स्व नात्र मोहं कुरुष्व भोः।\n\nज्ञानस्वरूपो भगवानात्मा त्वं प्रकृतेः परः।।\n ",
+   "translation": "Have faith, my child, have faith; do not be deluded about this, my dear. You are the Self, the Lord, whose very nature is knowledge, beyond nature."
+  },
+  {
+   "section": "15",
+   "verse": 9,
+   "label": "Adhyaya 15, Shloka 9",
+   "shloka": "गुणैः संवेष्टितो देहस्तिष्ठत्यायाति याति च।\n\nआत्मा न गन्ता नागन्ता किमेनमनुशोचसि।।\n ",
+   "translation": "The body, enveloped by the guṇas, remains, comes, and goes; the Self neither goes nor comes. Why, then, do you grieve for it?"
+  },
+  {
+   "section": "15",
+   "verse": 10,
+   "label": "Adhyaya 15, Shloka 10",
+   "shloka": "देहस्तिष्ठतु कल्पान्तं गच्छत्वद्यैव वा पुनः।\n\nक्व वृद्धिः क्व च वा हानिस्तव चिन्मात्ररूपिणः।।\n ",
+   "translation": "Let the body remain until the end of the kalpa, or let it go this very day. Where is any gain, and where any loss, for you whose form is pure consciousness alone?"
+  },
+  {
+   "section": "15",
+   "verse": 11,
+   "label": "Adhyaya 15, Shloka 11",
+   "shloka": "त्वय्यनन्तमहाम्भोधौ विश्ववीचिः स्वभावतः।\n\nउदेतु वास्तमायातु न ते वृद्धिर्न वा क्षतिः।।\n ",
+   "translation": "In you, the infinite great ocean, let the wave of the universe rise or let it set by its own nature; for you there is neither increase nor loss."
+  },
+  {
+   "section": "15",
+   "verse": 12,
+   "label": "Adhyaya 15, Shloka 12",
+   "shloka": "तात चिन्मात्ररूपोऽसि न ते भिन्नमिदं जगत्।\n\nअतः कस्य कथं कुत्र हेयोपादेयकल्पना।।\n ",
+   "translation": "My child, you are pure consciousness alone; this world is not separate from you. Therefore, for whom, how, and where can there be any notion of what is to be rejected and what is to be accepted?"
+  },
+  {
+   "section": "15",
+   "verse": 13,
+   "label": "Adhyaya 15, Shloka 13",
+   "shloka": "एकस्मिन्नव्यये शान्ते चिदाकाशेऽमले त्वयि।\n\nकुतो जन्म कुतः कर्म कुतोऽहंकार एव च।।\n ",
+   "translation": "In you, who are one, imperishable, tranquil, the stainless space of consciousness, whence is birth, whence is action, and whence indeed is the sense of 'I'?"
+  },
+  {
+   "section": "15",
+   "verse": 14,
+   "label": "Adhyaya 15, Shloka 14",
+   "shloka": "यत्त्वं पश्यसि तत्रैकस्त्वमेव प्रतिभाससे।\n\nकिं पृथक्भासते स्वर्णात्कटकाङ्गदनूपुरम्।।\n ",
+   "translation": "Whatever you see, there you alone appear, one only. Do bracelet, armlet and anklet appear as something separate from the gold?"
+  },
+  {
+   "section": "15",
+   "verse": 15,
+   "label": "Adhyaya 15, Shloka 15",
+   "shloka": "अयं सोऽहमयम्नाहं विभागमिति संत्यज।\n\nसर्वमात्मेति निश्चित्य निःसंकल्पः सुखी भव।।\n ",
+   "translation": "Give up the distinction \"This I am, this I am not.\" Knowing for certain that all is the Self, be free of intention and be happy."
+  },
+  {
+   "section": "15",
+   "verse": 16,
+   "label": "Adhyaya 15, Shloka 16",
+   "shloka": "तवैवाज्ञानतो विश्वं त्वमेकः परमार्थतः।\n\nत्वत्तोऽन्यो नास्ति संसारी नासंसारी च कश्चन।।\n ",
+   "translation": "It is from your ignorance alone that the universe exists; in truth you alone are. Apart from you there is no one bound to saṃsāra, nor anyone free from it."
+  },
+  {
+   "section": "15",
+   "verse": 17,
+   "label": "Adhyaya 15, Shloka 17",
+   "shloka": "भ्रान्तिमात्रमिदं विश्वं न किंचिदिति निश्चयी।\n\nनिर्वासनः स्फूर्तिमात्रो न किंचिदिव शाम्यति।।\n ",
+   "translation": "He who is firmly convinced that this universe is mere illusion and nothing at all becomes free of latent desires; being pure radiance of consciousness, he finds peace as though nothing existed."
+  },
+  {
+   "section": "15",
+   "verse": 18,
+   "label": "Adhyaya 15, Shloka 18",
+   "shloka": "एक एव भवाम्भोधावासीदस्ति भविष्यति।\n\nन ते बन्धोऽस्ति मोक्षो वा कृतकृत्यः सुखं चर।।\n ",
+   "translation": "Be the One alone in the ocean, the One that was, is, and will be. For you there is neither bondage nor liberation; having done all that was to be done, wander happily."
+  },
+  {
+   "section": "15",
+   "verse": 19,
+   "label": "Adhyaya 15, Shloka 19",
+   "shloka": "मा सङ्कल्पविकल्पाभ्यां चित्तं क्षोभय चिन्मय।\n\nउपशाम्य सुखं तिष्ठ स्वात्मन्यानन्दविग्रहे।।\n ",
+   "translation": "O you who are pure consciousness, do not agitate your mind with resolves and doubts. Become tranquil and abide happily in your own Self, whose very form is bliss."
+  },
+  {
+   "section": "15",
+   "verse": 20,
+   "label": "Adhyaya 15, Shloka 20",
+   "shloka": "त्यजैव ध्यानं सर्वत्र मा किंचिद्धृदि धारय।\n\nआत्मा त्वं मुक्त एवासि किं विमृश्य करिष्यसि।।\n ",
+   "translation": "Give up meditation altogether; hold nothing whatsoever in your heart. You are the Self, already free; what will you accomplish by deliberating?"
+  },
+  {
+   "section": "16",
+   "verse": 1,
+   "label": "Adhyaya 16, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nआचक्ष्व शृणु वा तात नानाशास्त्राण्यनेकशः।\n\nतथापि न तव स्वास्थ्यं सर्वविस्मरणादृते।।\n ",
+   "translation": "Aṣṭāvakra said: My dear son, you may expound or listen to various scriptures again and again, yet you will not find abiding in the Self except through forgetting everything."
+  },
+  {
+   "section": "16",
+   "verse": 2,
+   "label": "Adhyaya 16, Shloka 2",
+   "shloka": "भोगं कर्म समाधिं वा कुरु विज्ञ तथापि ते।\n\nचित्तं निरस्तसर्वाशमत्यर्थं रोचयिष्यति।।\n ",
+   "translation": "Whether you enjoy pleasures, perform actions, or practice samādhi, O wise one, still only a mind from which all desires have been cast out will delight you beyond measure."
+  },
+  {
+   "section": "16",
+   "verse": 3,
+   "label": "Adhyaya 16, Shloka 3",
+   "shloka": "आयासात्सकलो दुःखी नैनं जानाति कश्चन।\n\nअनेनैवोपदेशेन धन्यः प्राप्नोति निर्वृतिम्।।\n ",
+   "translation": "Everyone is miserable because of exertion, yet no one understands this. By this very teaching alone, the fortunate one attains final bliss."
+  },
+  {
+   "section": "16",
+   "verse": 4,
+   "label": "Adhyaya 16, Shloka 4",
+   "shloka": "व्यापारे खिद्यते यस्तु निमेषोन्मेषयोरपि।\n\nतस्यालस्यधुरीणस्य सुखं नान्यस्य कस्यचित्।।\n ",
+   "translation": "Happiness belongs to that master of idleness who is wearied even by the activity of closing and opening his eyes, and to no one else."
+  },
+  {
+   "section": "16",
+   "verse": 5,
+   "label": "Adhyaya 16, Shloka 5",
+   "shloka": "इदं कृतमिदं नेति द्वन्द्वैर्मुक्तं यदा मनः।\n\nधर्मार्थकाममोक्षेषु निरपेक्षं तदा भवेत्।।\n ",
+   "translation": "When the mind is freed from such pairs of opposites as \"this is done\" and \"this is not done,\" then it becomes indifferent to dharma, artha, kāma, and mokṣa."
+  },
+  {
+   "section": "16",
+   "verse": 6,
+   "label": "Adhyaya 16, Shloka 6",
+   "shloka": "विरक्तो विषयद्वेष्टा रागी विषयलोलुपः।\n\nग्रहमोक्षविहीनस्तु न विरक्तो न रागवान्।।\n ",
+   "translation": "The dispassionate man hates the objects of sense, while the passionate man craves them; but one who is free from both grasping and letting go is neither dispassionate nor passionate."
+  },
+  {
+   "section": "16",
+   "verse": 7,
+   "label": "Adhyaya 16, Shloka 7",
+   "shloka": "हेयोपादेयता तावत्संसारविटपाङ्कुरः।\n\nस्पृहा जीवति यावद्वै निर्विचारदशास्पदम्।।\n ",
+   "translation": "As long as desire lives, desire that is the abode of the state without discrimination, so long does the sense of what is to be rejected and what is to be accepted remain, the sprout of the spreading tree of saṃsāra."
+  },
+  {
+   "section": "16",
+   "verse": 8,
+   "label": "Adhyaya 16, Shloka 8",
+   "shloka": "प्रवृत्तौ जायते रागो निर्वृत्तौ द्वेष एव हि।\n\nनिर्द्वन्द्वो बालवद्धीमानेवमेव व्यवस्थितः।।\n ",
+   "translation": "In engagement attachment arises, and in withdrawal aversion indeed arises. The wise one, free from the pairs of opposites like a child, remains established just as he is."
+  },
+  {
+   "section": "16",
+   "verse": 9,
+   "label": "Adhyaya 16, Shloka 9",
+   "shloka": "हातुमिच्छति संसारं रागी दुःखजिहासया।\n\nवीतरागो हि निर्दुःखस्तस्मिन्नपि न खिद्यति।।\n ",
+   "translation": "The one full of attachment wishes to abandon saṃsāra out of a desire to be rid of suffering. But one free from attachment is without suffering and is not distressed even in the midst of it."
+  },
+  {
+   "section": "16",
+   "verse": 10,
+   "label": "Adhyaya 16, Shloka 10",
+   "shloka": "यस्याभिमानो मोक्षेऽपि देहेऽपि ममता तथा।\n\nन च ज्ञानी न वा योगी केवलं दुःखभागसौ।।\n ",
+   "translation": "He who has pride even in liberation, and likewise a sense of 'mine' even toward the body, is neither a man of knowledge nor a yogī; he is merely a partaker of suffering."
+  },
+  {
+   "section": "16",
+   "verse": 11,
+   "label": "Adhyaya 16, Shloka 11",
+   "shloka": "हरो यद्युपदेष्टा ते हरिः कमलजोऽपि वा।\n\nतथापि न तव स्वास्थ्यं सर्वविस्मरणादृते।।\n ",
+   "translation": "Even if Hara, Hari, or the lotus-born one were your teacher, still you would find no abiding in your true self except through forgetting everything."
+  },
+  {
+   "section": "17",
+   "verse": 2,
+   "label": "Adhyaya 17, Shloka 2",
+   "shloka": "तेन ज्ञानफलं प्राप्तं योगाभ्यासफलं तथा।\n\nतृप्तः स्वच्छेन्द्रियो नित्यमेकाकी रमते तु यः।।\n ",
+   "translation": "He who, content and with pure senses, ever delights in solitude has attained the fruit of knowledge and likewise the fruit of the practice of yoga."
+  },
+  {
+   "section": "17",
+   "verse": 3,
+   "label": "Adhyaya 17, Shloka 3",
+   "shloka": "न कदाचिज्जगत्यस्मिंस्तत्त्वज्ञो हन्त खिद्यति।\n\nयत एकेन तेनेदं पूर्णं ब्रह्माण्डमण्डलम्।।\n ",
+   "translation": "Ah, the knower of truth is never distressed in this world, for this whole sphere of the universe is filled by that One alone."
+  },
+  {
+   "section": "17",
+   "verse": 4,
+   "label": "Adhyaya 17, Shloka 4",
+   "shloka": "न जातु विषयाः केऽपि स्वारामं हर्षयन्त्यमी।\n\nसल्लकीपल्लवप्रीतमिवेभं निम्बपल्लवाः।।\n ",
+   "translation": "These sense-objects, whatever they may be, never delight one who rejoices in the Self, just as nimba leaves do not delight an elephant that relishes sallakī leaves."
+  },
+  {
+   "section": "17",
+   "verse": 5,
+   "label": "Adhyaya 17, Shloka 5",
+   "shloka": "यस्तु भोगेषु भुक्तेषु न भवत्यधिवासितः।\n\nअभुक्तेषु निराकाङ्क्षी तादृशो भवदुर्लभः।।\n ",
+   "translation": "But one who is not tainted by pleasures once they have been enjoyed, and who has no longing for those not yet enjoyed, such a person is rare in this world."
+  },
+  {
+   "section": "17",
+   "verse": 6,
+   "label": "Adhyaya 17, Shloka 6",
+   "shloka": "बुभुक्षुरिह संसारे मुमुक्षुरपि दृश्यते।\n\nभोगमोक्षनिराकाङ्क्षी विरलो हि महाशयः।।\n ",
+   "translation": "Here in saṃsāra one sees the man who longs for enjoyment, and also the man who longs for liberation; but rare indeed is the great-souled one who craves neither enjoyment nor liberation."
+  },
+  {
+   "section": "17",
+   "verse": 7,
+   "label": "Adhyaya 17, Shloka 7",
+   "shloka": "धर्मार्थकाममोक्षेषु जीविते मरणे तथा।\n\nकस्याप्युदारचित्तस्य हेयोपादेयता न हि।।\n ",
+   "translation": "For one whose mind is truly noble, there is indeed nothing to be rejected or accepted in dharma, wealth, pleasure, or liberation, nor likewise in life or in death."
+  },
+  {
+   "section": "17",
+   "verse": 8,
+   "label": "Adhyaya 17, Shloka 8",
+   "shloka": "वाञ्छा न विश्वविलये न द्वेषस्तस्य च स्थितौ।\n\nयथा जीविकया तस्माद्धन्य आस्ते यथासुखं।।\n ",
+   "translation": "He has no longing for the dissolution of the universe, nor any aversion to its continuance. Therefore the blessed one lives happily on whatever livelihood comes to him."
+  },
+  {
+   "section": "17",
+   "verse": 9,
+   "label": "Adhyaya 17, Shloka 9",
+   "shloka": "कृतार्थोऽनेन ज्ञानेनेत्येवं गलितधीः कृती।\n\nपश्यन्शृण्वन्स्पृशन्जिघ्रन्नश्नन्नास्ते यथासुखं।।\n ",
+   "translation": "Thinking, 'By this knowledge I have attained my goal,' the accomplished one, whose mind has dissolved, abides at ease, seeing, hearing, touching, smelling and eating."
+  },
+  {
+   "section": "17",
+   "verse": 10,
+   "label": "Adhyaya 17, Shloka 10",
+   "shloka": "शून्या दृष्टिर्वृथा चेष्टा विकलानीन्द्रियाणि च।\n\nन स्पृहा न विरक्तिर्वा क्षीणसंसारसागरे।।\n ",
+   "translation": "In one for whom the ocean of saṃsāra has dried up, the gaze is empty, action is purposeless, and the senses are inactive; there is neither longing nor detachment."
+  },
+  {
+   "section": "17",
+   "verse": 11,
+   "label": "Adhyaya 17, Shloka 11",
+   "shloka": "न जागर्ति न निद्राति नोन्मीलति न मीलति।\n\nअहो परदशा क्वापि वर्तते मुक्तचेतसः।।\n ",
+   "translation": "He neither wakes nor sleeps, he neither opens his eyes nor closes them. Ah, the supreme state of one whose mind is liberated prevails everywhere!"
+  },
+  {
+   "section": "17",
+   "verse": 12,
+   "label": "Adhyaya 17, Shloka 12",
+   "shloka": "सर्वत्र दृश्यते स्वस्थः सर्वत्र विमलाशयः।\n\nसमस्तवासनामुक्तो मुक्तः सर्वत्र राजते।।\n ",
+   "translation": "Everywhere he is seen to be at ease in himself, everywhere pure of heart; freed from all latent impressions, the liberated one shines everywhere."
+  },
+  {
+   "section": "17",
+   "verse": 13,
+   "label": "Adhyaya 17, Shloka 13",
+   "shloka": "पश्यन्शृण्वन्स्पृशन्जिघ्रन्नश्नन्गृह्णन्वदन्व्रजन्।\n\nईहितानीहितैर्मुक्तो मुक्त एव महाशयः।।\n ",
+   "translation": "Seeing, hearing, touching, smelling, eating, taking, speaking and walking, the great-souled one, freed from striving and non-striving, is truly liberated."
+  },
+  {
+   "section": "17",
+   "verse": 14,
+   "label": "Adhyaya 17, Shloka 14",
+   "shloka": "न निन्दति न च स्तौति न हृष्यति न कुप्यति।\n\nन ददाति न गृह्णाति मुक्तः सर्वत्र नीरसः।।\n ",
+   "translation": "The liberated one neither blames nor praises, neither rejoices nor grows angry, neither gives nor takes; he is free of attachment to anything everywhere."
+  },
+  {
+   "section": "17",
+   "verse": 15,
+   "label": "Adhyaya 17, Shloka 15",
+   "shloka": "सानुरागां स्त्रियं दृष्ट्वा मृत्युं वा समुपस्थितम्।\n\nअविह्वलमनाः स्वस्थो मुक्त एव महाशयः।।\n ",
+   "translation": "Seeing a woman full of passion, or death drawing near, the great-souled one remains unshaken in mind and abides in himself; he is truly liberated."
+  },
+  {
+   "section": "17",
+   "verse": 16,
+   "label": "Adhyaya 17, Shloka 16",
+   "shloka": "सुखे दुःखे नरे नार्यां सम्पत्सु च विपत्सु च।\n\nविशेषो नैव धीरस्य सर्वत्र समदर्शिनः।।\n ",
+   "translation": "For the steadfast one who sees with an equal eye everywhere, there is no distinction at all between pleasure and pain, man and woman, prosperity and adversity."
+  },
+  {
+   "section": "17",
+   "verse": 17,
+   "label": "Adhyaya 17, Shloka 17",
+   "shloka": "न हिंसा नैव कारुण्यं नौद्धत्यं न च दीनता।\n\nनाश्चर्यं नैव च क्षोभः क्षीणसंसरणे नरे।।\n ",
+   "translation": "In the man whose wandering in saṃsāra has come to an end, there is no violence, nor indeed compassion, no arrogance and no humility, no wonder, nor indeed any agitation."
+  },
+  {
+   "section": "17",
+   "verse": 18,
+   "label": "Adhyaya 17, Shloka 18",
+   "shloka": "न मुक्तो विषयद्वेष्टा न वा विषयलोलुपः।\n\nअसंसक्तमना नित्यं प्राप्ताप्राप्तमुपाश्नुते।।\n ",
+   "translation": "The liberated one neither hates the objects of the senses nor craves them; with a mind ever unattached, he experiences whatever is attained and whatever is not attained."
+  },
+  {
+   "section": "17",
+   "verse": 19,
+   "label": "Adhyaya 17, Shloka 19",
+   "shloka": "समाधानासमाधानहिताहितविकल्पनाः।\n\nशून्यचित्तो न जानाति कैवल्यमिव संस्थितः।।\n ",
+   "translation": "He whose mind is empty does not know the distinctions of concentration and non-concentration, of good and harm; he remains as if established in aloneness."
+  },
+  {
+   "section": "17",
+   "verse": 20,
+   "label": "Adhyaya 17, Shloka 20",
+   "shloka": "निर्ममो निरहंकारो न किंचिदिति निश्चितः।\n\nअन्तर्गलितसर्वाशः कुर्वन्नपि करोति न।।\n ",
+   "translation": "Free from the sense of 'mine,' free from ego, firmly convinced that nothing is, with all desires melted away within, he does not act even while acting."
+  },
+  {
+   "section": "17",
+   "verse": 21,
+   "label": "Adhyaya 17, Shloka 21",
+   "shloka": "मनःप्रकाशसम्मोहस्वप्नजाड्यविवर्जितः।\n\nदशां कामपि सम्प्राप्तो भवेद्गलितमानसः।।\n ",
+   "translation": "Free from the mind's shining forth, from delusion, dream and dullness, the one whose mind has melted away would have reached some indescribable state."
+  },
+  {
+   "section": "18",
+   "verse": 1,
+   "label": "Adhyaya 18, Shloka 1",
+   "shloka": "अष्टावक्र उवाच\n\nयस्य बोधोदये तावत्स्वप्नवद्भवति भ्रमः।\n\nतस्मै सुखैकरूपाय नमः शान्ताय तेजसे।।\n ",
+   "translation": "Aṣṭāvakra said: Salutation to that tranquil light, whose very nature is bliss alone, upon whose dawning as awakened knowledge delusion becomes like a dream."
+  },
+  {
+   "section": "18",
+   "verse": 2,
+   "label": "Adhyaya 18, Shloka 2",
+   "shloka": "अर्जयित्वाखिलानर्थान्भोगानाप्नोति पुष्कलान्।\n\nन हि सर्वपरित्यागमन्तरेण सुखी भवेत्।।\n ",
+   "translation": "Having acquired all kinds of wealth, one obtains abundant enjoyments; yet without the renunciation of everything, one cannot become happy."
+  },
+  {
+   "section": "18",
+   "verse": 3,
+   "label": "Adhyaya 18, Shloka 3",
+   "shloka": "कर्तव्यदुःखमार्तण्डज्वालादग्धान्तरात्मनः।\n\nकुतः प्रशमपीयूषधारासारमृते सुखम्।।\n ",
+   "translation": "For one whose inner self has been scorched by the blazing flame of the sun of the pain of duties, where can happiness come from without a downpour of the streaming nectar of tranquility?"
+  },
+  {
+   "section": "18",
+   "verse": 4,
+   "label": "Adhyaya 18, Shloka 4",
+   "shloka": "भवोऽयं भावनामात्रो न किंचित्परमार्थतः।\n\nनास्त्यभावः स्वभावानां भावाभावविभाविनाम्।।\n ",
+   "translation": "This world is mere imagination; from the standpoint of ultimate truth it is nothing at all. For those who abide in their own nature and discern both being and non-being, there is no non-being."
+  },
+  {
+   "section": "18",
+   "verse": 5,
+   "label": "Adhyaya 18, Shloka 5",
+   "shloka": "न दूरं न च सङ्कोचाल्लब्धमेवात्मनः पदम्।\n\nनिर्विकल्पं निरायासं निर्विकारं निरञ्जनम्।।\n ",
+   "translation": "The state of the Self is not far away, nor is it gained through contraction; it is already attained, free of mental constructs, effortless, changeless and stainless."
+  },
+  {
+   "section": "18",
+   "verse": 6,
+   "label": "Adhyaya 18, Shloka 6",
+   "shloka": "व्यामोहमात्रविरतौ स्वरूपादानमात्रतः।\n\nवीतशोका विराजन्ते निरावरणदृष्टयः।।\n ",
+   "translation": "When mere delusion ceases, simply by grasping their own true nature, those whose sorrow has vanished shine forth, their vision free of every veil."
+  },
+  {
+   "section": "18",
+   "verse": 7,
+   "label": "Adhyaya 18, Shloka 7",
+   "shloka": "समस्तं कल्पनामात्रमात्मा मुक्तः सनातनः।\n\nइति विज्ञाय धीरो हि किमभ्यस्यति बालवत्।।\n ",
+   "translation": "All this is mere imagination; the Self is free and eternal. Having truly understood this, what does the wise one practise, like a child?"
+  },
+  {
+   "section": "18",
+   "verse": 8,
+   "label": "Adhyaya 18, Shloka 8",
+   "shloka": "आत्मा ब्रह्मेति निश्चित्य भावाभावौ च कल्पितौ।\n\nनिष्कामः किं विजानाति किं ब्रूते च करोति किं।।\n ",
+   "translation": "Having ascertained that the Self is Brahman and that existence and non-existence are mere imaginings, what does the one free from desire know, what does he say, and what does he do?"
+  },
+  {
+   "section": "18",
+   "verse": 9,
+   "label": "Adhyaya 18, Shloka 9",
+   "shloka": "अयं सोऽहमयं नाहमिति क्षीणा विकल्पनाः।\n\nसर्वमात्मेति निश्चित्य तुष्णीभूतस्य योगिनः।।\n ",
+   "translation": "For the yogin who has become silent, having ascertained that everything is the Self, the mental constructions \"This am I\" and \"This am I not\" have dwindled away."
+  },
+  {
+   "section": "18",
+   "verse": 10,
+   "label": "Adhyaya 18, Shloka 10",
+   "shloka": "न विक्षेपो न चैकाग्र्यं नातिबोधो न मूढता।\n\nन सुखं न च वा दुःखमुपशान्तस्य योगिनः।।\n ",
+   "translation": "For the yogin who has become utterly tranquil, there is neither distraction nor one-pointedness, neither excess of knowledge nor dullness, neither pleasure nor pain."
+  },
+  {
+   "section": "18",
+   "verse": 11,
+   "label": "Adhyaya 18, Shloka 11",
+   "shloka": "स्वाराज्ये भैक्षवृत्तौ च लाभालाभे जने वने।\n\nनिर्विकल्पस्वभावस्य न विशेषोऽस्ति योगिनः।।\n ",
+   "translation": "For the yogin whose nature is free from mental constructs, there is no difference between sovereign rule and living by alms, between gain and loss, between the crowd and the forest."
+  },
+  {
+   "section": "18",
+   "verse": 12,
+   "label": "Adhyaya 18, Shloka 12",
+   "shloka": "क्व धर्मः क्व च वा कामः क्व चार्थः क्व विवेकिता।\n\nइदं कृतमिदं नेति द्वन्द्वैर्मुक्तस्य योगिनः।।\n ",
+   "translation": "Where is dharma, where is pleasure, where is wealth, and where is discernment for the yogin who is freed from the pairs of opposites such as 'this has been done' and 'this has not'?"
+  },
+  {
+   "section": "18",
+   "verse": 13,
+   "label": "Adhyaya 18, Shloka 13",
+   "shloka": "कृत्यं किमपि नैवास्ति न कापि हृदि रञ्जना।\n\nयथाजीवनमेवेह जीवन्मुक्तस्य योगिनः।।\n ",
+   "translation": "For the yogin who is liberated while living, there is nothing whatsoever to be done, nor is there any attachment at all in his heart; here his living simply goes on as it comes."
+  },
+  {
+   "section": "18",
+   "verse": 14,
+   "label": "Adhyaya 18, Shloka 14",
+   "shloka": "क्व मोहः क्व च वा विश्वं क्व तद्ध्यानं क्व मुक्तता।\n\nसर्वसङ्कल्पसीमायां विश्रान्तस्य महात्मनः।।\n ",
+   "translation": "Where is delusion, where indeed is the universe, where is that meditation, where is liberation, for the great-souled one who rests at the boundary of all conceptual intentions?"
+  },
+  {
+   "section": "18",
+   "verse": 15,
+   "label": "Adhyaya 18, Shloka 15",
+   "shloka": "येन विश्वमिदं दृष्टं स नास्तीति करोतु वै।\n\nनिर्वासनः किं कुरुते पश्यन्नपि न पश्यति।।\n ",
+   "translation": "Let him by whom this universe has been seen declare, \"It does not exist.\" But what does one free of latent desires do? Even while seeing, he does not see."
+  },
+  {
+   "section": "18",
+   "verse": 16,
+   "label": "Adhyaya 18, Shloka 16",
+   "shloka": "येन दृष्टं परं ब्रह्म सोऽहं ब्रह्मेति चिन्तयेत्।\n\nकिं चिन्तयति निश्चिन्तो द्वितीयं यो न पश्यति।।\n ",
+   "translation": "He by whom the supreme Brahman has been seen may think, \"I am Brahman.\" But what does he think, the one who is free of thought and sees no second?"
+  },
+  {
+   "section": "18",
+   "verse": 17,
+   "label": "Adhyaya 18, Shloka 17",
+   "shloka": "दृष्टो येनात्मविक्षेपो निरोधं कुरुते त्वसौ।\n\nउदारस्तु न विक्षिप्तः साध्याभावात्करोति किम्।।\n ",
+   "translation": "He who has seen distraction in his own self practices restraint of the mind; but the noble one is not distracted, and since there is nothing to be accomplished, what is there for him to do?"
+  },
+  {
+   "section": "18",
+   "verse": 18,
+   "label": "Adhyaya 18, Shloka 18",
+   "shloka": "धीरो लोकविपर्यस्तो वर्तमानोऽपि लोकवत्।\n\nन समाधिं न विक्षेपं न लेपं स्वस्य पश्यति।।\n ",
+   "translation": "The wise one, though living like ordinary people, is the very opposite of the world; he sees in himself neither concentration nor distraction nor any taint."
+  },
+  {
+   "section": "18",
+   "verse": 19,
+   "label": "Adhyaya 18, Shloka 19",
+   "shloka": "भावाभावविहीनो यस्तृप्तो निर्वासनो बुधः।\n\nनैव किंचित्कृतं तेन लोकदृष्ट्या विकुर्वता।।\n ",
+   "translation": "The wise one who is free from both being and non-being, content and without desires, does nothing at all, even though in the eyes of the world he appears to act."
+  },
+  {
+   "section": "18",
+   "verse": 20,
+   "label": "Adhyaya 18, Shloka 20",
+   "shloka": "प्रवृत्तौ वा निर्वृत्तौ वा नैव धीरस्य दुर्ग्रहः।\n\nयदा यत्कर्तुमायाति तत्कृत्वा तिष्ठतः सुखम्।।\n ",
+   "translation": "Whether in activity or in withdrawal from it, the wise one has no stubborn attachment. Whenever something comes to be done, he does it and abides in happiness."
+  },
+  {
+   "section": "18",
+   "verse": 21,
+   "label": "Adhyaya 18, Shloka 21",
+   "shloka": "निर्वासनो निरालम्बः स्वच्छन्दो मुक्तबन्धनः।\n\nक्षिप्तः संस्कारवातेन चेष्टते शुष्कपर्णवत्।।\n ",
+   "translation": "Free of latent desires, without support, acting by his own free will, his bonds released, he moves about like a dry leaf, driven by the wind of past impressions."
+  },
+  {
+   "section": "18",
+   "verse": 22,
+   "label": "Adhyaya 18, Shloka 22",
+   "shloka": "असंसारस्य तु क्वापि न हर्षो न विषादिता।\n\nस शीतलमना नित्यं विदेह इव राजते।।\n ",
+   "translation": "For one who is free from saṃsāra there is never any elation, nor any dejection. Ever cool of mind, he shines like one without a body."
+  },
+  {
+   "section": "18",
+   "verse": 23,
+   "label": "Adhyaya 18, Shloka 23",
+   "shloka": "कुत्रापि न जिहासास्ति नाशो वापि न कुत्रचित्।\n\nआत्मारामस्य धीरस्य शीतलाच्छतरात्मनः।।\n ",
+   "translation": "For the steadfast one who delights in the Self, whose being is cool and exceedingly pure, there is no desire to abandon anything anywhere, nor is there any loss anywhere at all."
+  },
+  {
+   "section": "18",
+   "verse": 24,
+   "label": "Adhyaya 18, Shloka 24",
+   "shloka": "प्रकृत्या शून्यचित्तस्य कुर्वतोऽस्य यदृच्छया।\n\nप्राकृतस्येव धीरस्य न मानो नावमानता।।\n ",
+   "translation": "The steady sage, whose mind is empty by nature and who acts spontaneously, as an ordinary person does, knows neither honor nor dishonor."
+  },
+  {
+   "section": "18",
+   "verse": 25,
+   "label": "Adhyaya 18, Shloka 25",
+   "shloka": "कृतं देहेन कर्मेदं न मया शुद्धरूपिणा।\n\nइति चिन्तानुरोधी यः कुर्वन्नपि करोति न।।\n ",
+   "translation": "\"This action was done by the body, not by me, whose nature is pure\": he who conforms to this thought, even while acting, does not act."
+  },
+  {
+   "section": "18",
+   "verse": 26,
+   "label": "Adhyaya 18, Shloka 26",
+   "shloka": "अतद्वादीव कुरुते न भवेदपि बालिशः।\n\nजीवन्मुक्तः सुखी श्रीमान्संसरन्नपि शोभते।।\n ",
+   "translation": "He acts like one who does not speak of That, yet he is no fool. Liberated while living, happy and glorious, he shines even while moving through saṃsāra."
+  },
+  {
+   "section": "18",
+   "verse": 27,
+   "label": "Adhyaya 18, Shloka 27",
+   "shloka": "नानाविचारसुश्रान्तो धीरो विश्रान्तिमागतः।\n\nन कल्पते न जानाति न शृणोति न पश्यति।।\n ",
+   "translation": "Thoroughly wearied by manifold deliberations, the steadfast sage has come to rest; he does not imagine, does not know, does not hear, does not see."
+  },
+  {
+   "section": "18",
+   "verse": 28,
+   "label": "Adhyaya 18, Shloka 28",
+   "shloka": "असमाधेरविक्षेपान्न मुमुक्षुर्न चेतरः।\n\nनिश्चित्य कल्पितं पश्यन्ब्रह्मैवास्ते महाशयः।।\n ",
+   "translation": "Free from both meditative absorption and distraction, the great-souled one is neither a seeker of liberation nor its opposite. Having ascertained that everything is imagined and seeing only brahman, he simply abides."
+  },
+  {
+   "section": "18",
+   "verse": 29,
+   "label": "Adhyaya 18, Shloka 29",
+   "shloka": "यस्यान्तः स्यादहङ्कारो न करोति करोति सः।\n\nनिरहङ्कारधीरेण न किंचिदकृतं कृतम्।।\n ",
+   "translation": "He within whom there is egoism acts even when he does not act; but by the steadfast one free of egoism, nothing is either done or left undone."
+  },
+  {
+   "section": "18",
+   "verse": 30,
+   "label": "Adhyaya 18, Shloka 30",
+   "shloka": "नोद्विग्नं न च संतुष्टमकर्तृ स्पन्दवर्जितम्।\n\nनिराशं गतसन्देहं चित्तं मुक्तस्य राजते।।\n ",
+   "translation": "The mind of the liberated one shines forth, neither agitated nor elated, free from doership and devoid of all movement, without desire and with all doubts gone."
+  },
+  {
+   "section": "18",
+   "verse": 31,
+   "label": "Adhyaya 18, Shloka 31",
+   "shloka": "निर्ध्यातुं चेष्टितुं वापि यच्चित्तं न प्रवर्तते।\n\nनिर्निमित्तमिदं किं तु निर्ध्यायति विचेष्टते।।\n ",
+   "translation": "Since the mind does not set out to meditate or to act, it is without any motive; yet it still meditates and acts."
+  },
+  {
+   "section": "18",
+   "verse": 32,
+   "label": "Adhyaya 18, Shloka 32",
+   "shloka": "तत्त्वं यथार्थमाकर्ण्य मन्दः प्राप्नोति मूढताम्।\n\nअथ वायाति सङ्कोचममूढः कोऽपि मूढवत्।।\n ",
+   "translation": "Hearing the truth as it really is, the dull-witted man falls into bewilderment; or else some rare one, though not deluded, withdraws into himself as if he were a fool."
+  },
+  {
+   "section": "18",
+   "verse": 33,
+   "label": "Adhyaya 18, Shloka 33",
+   "shloka": "एकाग्रता निरोधो वा मूढैरभ्यस्यते भृशम्।\n\nधीराः कृत्यं न पश्यन्ति सुप्तवत्स्वपदे स्थिताः।।\n ",
+   "translation": "One-pointedness or the cessation of the mind is intensely practiced by the deluded; the wise, abiding in their own state like one asleep, see nothing that remains to be done."
+  },
+  {
+   "section": "18",
+   "verse": 34,
+   "label": "Adhyaya 18, Shloka 34",
+   "shloka": "अप्रयत्नात्प्रयत्नाद्वा मूढो नाप्नोति निर्वृतिम्।\n\nतत्त्वनिश्चयमात्रेण प्राज्ञो भवति निर्वृतः।।\n ",
+   "translation": "Whether by effort or without effort, the deluded one does not attain peace; the wise one becomes at peace merely through firm ascertainment of the truth."
+  },
+  {
+   "section": "18",
+   "verse": 35,
+   "label": "Adhyaya 18, Shloka 35",
+   "shloka": "शुद्धं बुद्धं प्रियं पूर्णं निष्प्रपञ्चं निरामयम्।\n\nआत्मानं तं न जानन्ति तत्राभ्यासपरा जनाः।।\n ",
+   "translation": "Those people who are devoted to practice do not know that Self, which is pure, awakened, beloved, full, free from the world of appearances, and untouched by affliction."
+  },
+  {
+   "section": "18",
+   "verse": 36,
+   "label": "Adhyaya 18, Shloka 36",
+   "shloka": "नाप्नोति कर्मणा मोक्षं विमूढोऽभ्यासरूपिणा।\n\nधन्यो विज्ञानमात्रेण मुक्तस्तिष्ठत्यविक्रियः।।\n ",
+   "translation": "The deluded one does not attain liberation through action in the form of practice; the blessed one, by mere knowledge, stands liberated and unchanging."
+  },
+  {
+   "section": "18",
+   "verse": 37,
+   "label": "Adhyaya 18, Shloka 37",
+   "shloka": "मूढो नाप्नोति तद्ब्रह्म यतो भवितुमिच्छति।\n\nअनिच्छन्नपि धीरो हि परब्रह्मस्वरूपभाक्।।\n ",
+   "translation": "The deluded one does not attain that Brahman, precisely because he desires to become it; but the wise one, even without desiring it, partakes of the very nature of the supreme Brahman."
+  },
+  {
+   "section": "18",
+   "verse": 38,
+   "label": "Adhyaya 18, Shloka 38",
+   "shloka": "निराधारा ग्रहव्यग्रा मूढाः संसारपोषकाः।\n\nएतस्यानर्थमूलस्य मूलच्छेदः कृतो बुधैः।।\n ",
+   "translation": "Without any support and agitated by their grasping, the deluded keep nourishing saṃsāra. But the wise have cut away the very root of this root of all misfortune."
+  },
+  {
+   "section": "18",
+   "verse": 39,
+   "label": "Adhyaya 18, Shloka 39",
+   "shloka": "न शान्तिं लभते मूढो यतः शमितुमिच्छति।\n\nधीरस्तत्त्वं विनिश्चित्य सर्वदा शान्तमानसः।।\n ",
+   "translation": "The deluded one does not attain peace, because he wishes to become calm. The wise one, having ascertained the truth, is always tranquil of mind."
+  },
+  {
+   "section": "18",
+   "verse": 40,
+   "label": "Adhyaya 18, Shloka 40",
+   "shloka": "क्वात्मनो दर्शनं तस्य यद्दृष्टमवलम्बते।\n\nधीरास्तं तं न पश्यन्ति पश्यन्त्यात्मानमव्ययम्।।\n ",
+   "translation": "How can there be a vision of the Self for one who clings to what is seen? The wise do not see this or that; they see the imperishable Self."
+  },
+  {
+   "section": "18",
+   "verse": 41,
+   "label": "Adhyaya 18, Shloka 41",
+   "shloka": "क्व निरोधो विमूढस्य यो निर्बन्धं करोति वै।\n\nस्वारामस्यैव धीरस्य सर्वदासावकृत्रिमः।।\n ",
+   "translation": "Where is cessation of the mind for the deluded one who strives for it by force? For the wise one who delights in the Self alone, that cessation is always natural and unforced."
+  },
+  {
+   "section": "18",
+   "verse": 42,
+   "label": "Adhyaya 18, Shloka 42",
+   "shloka": "भावस्य भावकः कश्चिन्न किंचिद्भावकोऽपरः।\n\nउभयाभावकः कश्चिदेवमेव निराकुलः।।\n ",
+   "translation": "One person dwells on the idea of existence, another dwells on the idea that nothing exists; but the one who dwells on neither remains, just as he is, free from agitation."
+  },
+  {
+   "section": "18",
+   "verse": 43,
+   "label": "Adhyaya 18, Shloka 43",
+   "shloka": "शुद्धमद्वयमात्मानं भावयन्ति कुबुद्धयः।\n\nन तु जानन्ति संमोहाद्यावज्जीवमनिर्वृताः।।\n ",
+   "translation": "The dull-witted contemplate the Self as pure and non-dual, but out of delusion they do not truly know it, and so they remain without peace for as long as they live."
+  },
+  {
+   "section": "18",
+   "verse": 44,
+   "label": "Adhyaya 18, Shloka 44",
+   "shloka": "मुमुक्षोर्बुद्धिरालम्बमन्तरेण न विद्यते।\n\nनिरालम्बैव निष्कामा बुद्धिर्मुक्तस्य सर्वदा।।\n ",
+   "translation": "The mind of one who seeks liberation does not exist without a support. The mind of the liberated one is ever free of support and free of desire."
+  },
+  {
+   "section": "18",
+   "verse": 45,
+   "label": "Adhyaya 18, Shloka 45",
+   "shloka": "विषयद्वीपिनो वीक्ष्य चकिताः शरणार्थिनः।\n\nविशन्ति झटिति क्रोडं निरोधैकाग्र्यसिद्धये।।\n ",
+   "translation": "Seeing the tigers of the sense-objects, the frightened ones, seeking refuge, at once enter the cave to attain cessation of thought and one-pointed concentration."
+  },
+  {
+   "section": "18",
+   "verse": 46,
+   "label": "Adhyaya 18, Shloka 46",
+   "shloka": "निर्वासनं हरिं दृष्ट्वा तूष्णीं विषयदन्तिनः।\n\nपलायन्ते न शक्तास्ते सेवन्ते कृतचाटवः।।\n ",
+   "translation": "Seeing the lion who is free of desires, the elephants of sense-objects quietly flee, or, if they cannot, they stay and serve him like fawning flatterers."
+  },
+  {
+   "section": "18",
+   "verse": 47,
+   "label": "Adhyaya 18, Shloka 47",
+   "shloka": "न मुक्तिकारिकां धत्ते निःशङ्को युक्तमानसः।\n\nपश्यञ्छृण्वन्स्पृशञ्जिघ्रन्नश्नन्नास्ते यथासुखम्।।\n ",
+   "translation": "Free from doubt, his mind steadfast, he does not take up any practice aimed at liberation; seeing, hearing, touching, smelling and eating, he lives as he pleases, at ease."
+  },
+  {
+   "section": "18",
+   "verse": 48,
+   "label": "Adhyaya 18, Shloka 48",
+   "shloka": "वस्तुश्रवणमात्रेण शुद्धबुद्धिर्निराकुलः।\n\nनैवाचारमनाचारमौदास्यं वा प्रपश्यति।।\n ",
+   "translation": "By merely hearing of the Reality, one whose understanding is pure and who is free from agitation sees neither right conduct nor wrong conduct, nor even indifference."
+  },
+  {
+   "section": "18",
+   "verse": 49,
+   "label": "Adhyaya 18, Shloka 49",
+   "shloka": "यदा यत्कर्तुमायाति तदा तत्कुरुते ऋजुः।\n\nशुभं वाप्यशुभं वापि तस्य चेष्टा हि बालवत्।।\n ",
+   "translation": "Whatever comes to be done, whenever it arises, the guileless one simply does it, be it good or bad; for his actions are like those of a child."
+  },
+  {
+   "section": "18",
+   "verse": 50,
+   "label": "Adhyaya 18, Shloka 50",
+   "shloka": "स्वातन्त्र्यात्सुखमाप्नोति स्वातन्त्र्याल्लभते परम्।\n\nस्वातन्त्र्यान्निर्वृतिं गच्छेत्स्वातन्त्र्यात्परमं पदम्।।\n ",
+   "translation": "Through freedom one attains happiness; through freedom one gains the Supreme. Through freedom one may reach perfect peace; through freedom, the highest state."
+  },
+  {
+   "section": "18",
+   "verse": 51,
+   "label": "Adhyaya 18, Shloka 51",
+   "shloka": "अकर्तृत्वमभोक्तृत्वं स्वात्मनो मन्यते यदा।\n\nतदा क्षीणा भवन्त्येव समस्ताश्चित्तवृत्तयः।।\n ",
+   "translation": "When one recognizes non-doership and non-enjoyership as belonging to one's own Self, then all the modifications of the mind are indeed exhausted."
+  },
+  {
+   "section": "18",
+   "verse": 52,
+   "label": "Adhyaya 18, Shloka 52",
+   "shloka": "उच्छृङ्खलाप्यकृतिका स्थितिर्धीरस्य राजते।\n\nन तु सस्पृहचित्तस्य शान्तिर्मूढस्य कृत्रिमा।।\n ",
+   "translation": "The state of the wise one, though unrestrained and free of contrivance, shines forth; but not so the artificial calm of the deluded one whose mind is full of desire."
+  },
+  {
+   "section": "18",
+   "verse": 53,
+   "label": "Adhyaya 18, Shloka 53",
+   "shloka": "विलसन्ति महाभोगैर्विशन्ति गिरिगह्वरान्।\n\nनिरस्तकल्पना धीरा अबद्धा मुक्तबुद्धयः।।\n ",
+   "translation": "The wise, who have cast off all mental constructions, unbound and with minds set free, sometimes revel amid great enjoyments and sometimes enter the caves of the mountains."
+  },
+  {
+   "section": "18",
+   "verse": 54,
+   "label": "Adhyaya 18, Shloka 54",
+   "shloka": "श्रोत्रियं देवतां तीर्थमङ्गनां भूपतिं प्रियम्।\n\nदृष्ट्वा सम्पूज्य धीरस्य न कापि हृदि वासना।।\n ",
+   "translation": "Even on seeing and honoring a learned Vedic scholar, a deity, a holy place of pilgrimage, a woman, a king, or a beloved friend, no lingering desire whatsoever arises in the heart of the steadfast sage."
+  },
+  {
+   "section": "18",
+   "verse": 55,
+   "label": "Adhyaya 18, Shloka 55",
+   "shloka": "भृत्यैः पुत्रैः कलत्रैश्च दौहित्रैश्चापि गोत्रजैः।\n\nविहस्य धिक्कृतो योगी न याति विकृतिं मनाक्।।\n ",
+   "translation": "Even when mocked and reviled by servants, sons, wives, grandsons, and kinsmen, the yogī is not disturbed in the least."
+  },
+  {
+   "section": "18",
+   "verse": 56,
+   "label": "Adhyaya 18, Shloka 56",
+   "shloka": "संतुष्टोऽपि न संतुष्टः खिन्नोऽपि न च खिद्यते।\n\nतस्याश्चर्यदशां तां तां तादृशा एव जानते।।\n ",
+   "translation": "Though content, he is not content; though distressed, he is not distressed. Only those who are like him know that wondrous state of his, each and every phase of it."
+  },
+  {
+   "section": "18",
+   "verse": 57,
+   "label": "Adhyaya 18, Shloka 57",
+   "shloka": "कर्तव्यतैव संसारो न तां पश्यन्ति सूरयः।\n\nशून्याकारा निराकारा निर्विकारा निरामयाः।।\n ",
+   "translation": "The sense that something must be done is itself saṃsāra. The wise do not see it, for they are empty in form, formless, changeless and free from all affliction."
+  },
+  {
+   "section": "18",
+   "verse": 58,
+   "label": "Adhyaya 18, Shloka 58",
+   "shloka": "अकुर्वन्नपि संक्षोभाद्व्यग्रः सर्वत्र मूढधीः।\n\nकुर्वन्नपि तु कृत्यानि कुशलो हि निराकुलः।।\n ",
+   "translation": "The deluded one, even while doing nothing, is restless everywhere out of agitation; but the skilled one, even while performing his duties, remains undisturbed."
+  },
+  {
+   "section": "18",
+   "verse": 59,
+   "label": "Adhyaya 18, Shloka 59",
+   "shloka": "सुखमास्ते सुखं शेते सुखमायाति याति च।\n\nसुखं वक्ति सुखं भुङ्क्ते व्यवहारेऽपि शान्तधीः।।\n ",
+   "translation": "Happily he sits, happily he sleeps, happily he comes and goes; happily he speaks, happily he eats: even in the midst of worldly affairs, he whose mind is at peace remains at ease."
+  },
+  {
+   "section": "18",
+   "verse": 60,
+   "label": "Adhyaya 18, Shloka 60",
+   "shloka": "स्वभावाद्यस्य नैवार्तिर्लोकवद्व्यवहारिणः।\n\nमहाह्रद इवाक्षोभ्यो गतक्लेशः सुशोभते।।\n ",
+   "translation": "He who, though acting in the world like an ordinary person, by his very nature feels no distress at all, shines forth free from afflictions, unagitated like a vast lake."
+  },
+  {
+   "section": "18",
+   "verse": 61,
+   "label": "Adhyaya 18, Shloka 61",
+   "shloka": "निवृत्तिरपि मूढस्य प्रवृत्तिरुपजायते।\n\nप्रवृत्तिरपि धीरस्य निवृत्तिफलभागिनी।।\n ",
+   "translation": "Even the withdrawal of the deluded turns into activity, while even the activity of the wise one bears the fruit of withdrawal."
+  },
+  {
+   "section": "18",
+   "verse": 62,
+   "label": "Adhyaya 18, Shloka 62",
+   "shloka": "परिग्रहेषु वैराग्यं प्रायो मूढस्य दृश्यते।\n\nदेहे विगलिताशस्य क्व रागः क्व विरागता।।\n ",
+   "translation": "Aversion to possessions is mostly seen in the deluded one. For one whose desires have melted away, even regarding the body, where is attachment, where is detachment?"
+  },
+  {
+   "section": "18",
+   "verse": 63,
+   "label": "Adhyaya 18, Shloka 63",
+   "shloka": "भावनाभावनासक्ता दृष्टिर्मूढस्य सर्वदा।\n\nभाव्यभावनया सा तु स्वस्थस्यादृष्टिरूपिणी।।\n ",
+   "translation": "The vision of the deluded is always attached to meditation and non-meditation; but for one established in the Self, that same vision, even while meditating on what is to be meditated upon, takes the form of non-seeing."
+  },
+  {
+   "section": "18",
+   "verse": 64,
+   "label": "Adhyaya 18, Shloka 64",
+   "shloka": "सर्वारम्भेषु निष्कामो यश्चरेद्बालवन्मुनिः।\n\nन लेपस्तस्य शुद्धस्य क्रियमाणेऽपि कर्मणि।।\n ",
+   "translation": "The sage who, free of desire in all undertakings, moves about like a child, is pure; for him there is no taint even when action is being performed."
+  },
+  {
+   "section": "18",
+   "verse": 65,
+   "label": "Adhyaya 18, Shloka 65",
+   "shloka": "स एव धन्य आत्मज्ञः सर्वभावेषु यः समः।\n\nपश्यन्शृण्वन्स्पृशन्जिघ्रन्नश्नन्निस्तर्षमानसः।।\n ",
+   "translation": "Blessed indeed is that knower of the Self who remains even-minded toward all things, whose mind is free of craving while seeing, hearing, touching, smelling, and eating."
+  },
+  {
+   "section": "18",
+   "verse": 66,
+   "label": "Adhyaya 18, Shloka 66",
+   "shloka": "क्व संसारः क्व चाभासः क्व साध्यं क्व च साधनम्।\n\nआकाशस्येव धीरस्य निर्विकल्पस्य सर्वदा।।\n ",
+   "translation": "Where is worldly existence, where is mere appearance, where is the goal and where the means to it, for the wise one who, like space, is ever free of all mental constructs?"
+  },
+  {
+   "section": "18",
+   "verse": 67,
+   "label": "Adhyaya 18, Shloka 67",
+   "shloka": "स जयत्यर्थसंन्यासी पूर्णस्वरसविग्रहः।\n\nअकृत्रिमोऽनवच्छिन्ने समाधिर्यस्य वर्तते।।\n ",
+   "translation": "Victorious is he who has renounced all aims, whose very form is the fullness of his own innate bliss, and whose spontaneous, uncontrived samādhi abides in the unbounded."
+  },
+  {
+   "section": "18",
+   "verse": 68,
+   "label": "Adhyaya 18, Shloka 68",
+   "shloka": "बहुनात्र किमुक्तेन ज्ञाततत्त्वो महाशयः।\n\nभोगमोक्षनिराकाङ्क्षी सदा सर्वत्र नीरसः।।\n ",
+   "translation": "What is the use of saying much here? The great-souled one who has known the truth, free of longing for both enjoyment and liberation, is always and everywhere without attachment."
+  },
+  {
+   "section": "18",
+   "verse": 69,
+   "label": "Adhyaya 18, Shloka 69",
+   "shloka": "महदादि जगद्द्वैतं नाममात्रविजृम्भितम्।\n\nविहाय शुद्धबोधस्य किं कृत्यमवशिष्यते।।\n ",
+   "translation": "Having abandoned the duality of the world, beginning with mahat, which is a mere unfolding of names, what duty remains for one whose awareness is pure?"
+  },
+  {
+   "section": "18",
+   "verse": 70,
+   "label": "Adhyaya 18, Shloka 70",
+   "shloka": "भ्रमभूतमिदं सर्वं किंचिन्नास्तीति निश्चयी।\n\nअलक्ष्यस्फुरणः शुद्धः स्वभावेनैव शाम्यति।।\n ",
+   "translation": "He who is firmly convinced that all this is mere illusion and that nothing truly exists, whose radiance is imperceptible and who is pure, becomes tranquil by his very nature."
+  },
+  {
+   "section": "18",
+   "verse": 71,
+   "label": "Adhyaya 18, Shloka 71",
+   "shloka": "शुद्धस्फुरणरूपस्य दृश्यभावमपश्यतः।\n\nक्व विधिः क्व च वैराग्यं क्व त्यागः क्व शमोऽपि वा।।\n ",
+   "translation": "For one whose nature is pure radiance and who does not see any objective existence, where is injunction, where is dispassion, where is renunciation, or where even is tranquility?"
+  },
+  {
+   "section": "18",
+   "verse": 72,
+   "label": "Adhyaya 18, Shloka 72",
+   "shloka": "स्फुरतोऽनन्तरूपेण प्रकृतिं च न पश्यतः।\n\nक्व बन्धः क्व च वा मोक्षः क्व हर्षः क्व विषादिता।।\n ",
+   "translation": "For one who shines forth in infinite form and does not perceive Prakṛti, where is bondage, or where is liberation? Where is joy, where is sorrow?"
+  },
+  {
+   "section": "18",
+   "verse": 73,
+   "label": "Adhyaya 18, Shloka 73",
+   "shloka": "बुद्धिपर्यन्तसंसारे मायामात्रं विवर्तते।\n\nनिर्ममो निरहङ्कारो निष्कामः शोभते बुधः।।\n ",
+   "translation": "In this world of transmigration, which extends only as far as the intellect, it is mere illusion that unfolds. The wise one, free from the sense of 'mine', free from ego, and free from desire, shines forth."
+  },
+  {
+   "section": "18",
+   "verse": 74,
+   "label": "Adhyaya 18, Shloka 74",
+   "shloka": "अक्षयं गतसन्तापमात्मानं पश्यतो मुनेः।\n\nक्व विद्या च क्व वा विश्वं क्व देहोऽहं ममेति वा।।\n ",
+   "translation": "For the sage who sees the Self as imperishable and free from all torment, where is knowledge, and where is the universe? Where is the body, or the thought of \"I\" and \"mine\"?"
+  },
+  {
+   "section": "18",
+   "verse": 75,
+   "label": "Adhyaya 18, Shloka 75",
+   "shloka": "निरोधादीनि कर्माणि जहाति जडधीर्यदि।\n\nमनोरथान्प्रलापांश्च कर्तुमाप्नोत्यतत्क्षणात्।।\n ",
+   "translation": "If the dull-witted man gives up practices such as restraint of the mind, he at once falls to making wishes and idle chatter from that very moment."
+  },
+  {
+   "section": "18",
+   "verse": 76,
+   "label": "Adhyaya 18, Shloka 76",
+   "shloka": "मन्दः श्रुत्वापि तद्वस्तु न जहाति विमूढताम्।\n\nनिर्विकल्पो बहिर्यत्नादन्तर्विषयलालसः।।\n ",
+   "translation": "The dull-witted one, even after hearing that Reality, does not abandon his delusion; through outward effort he appears free of mental constructs, but inwardly he still craves the objects of the senses."
+  },
+  {
+   "section": "18",
+   "verse": 77,
+   "label": "Adhyaya 18, Shloka 77",
+   "shloka": "ज्ञानाद्गलितकर्मा यो लोकदृष्ट्यापि कर्मकृत्।\n\nनाप्नोत्यवसरं कर्तुं वक्तुमेव न किंचन।।\n ",
+   "translation": "He whose actions have fallen away through knowledge, though in the eyes of the world he is a doer of deeds, finds no occasion to do or even to say anything at all."
+  },
+  {
+   "section": "18",
+   "verse": 78,
+   "label": "Adhyaya 18, Shloka 78",
+   "shloka": "क्व तमः क्व प्रकाशो वा हानं क्व च न किंचन।\n\nनिर्विकारस्य धीरस्य निरातङ्कस्य सर्वदा।।\n ",
+   "translation": "For the steadfast one who is ever changeless and free from fear, where is darkness, where is light, and where is loss? For him there is nothing whatsoever."
+  },
+  {
+   "section": "18",
+   "verse": 79,
+   "label": "Adhyaya 18, Shloka 79",
+   "shloka": "क्व धैर्यं क्व विवेकित्वं क्व निरातङ्कतापि वा।\n\nअनिर्वाच्यस्वभावस्य निःस्वभावस्य योगिनः।।\n ",
+   "translation": "Where is fortitude, where is discernment, or where even fearlessness, for the yogin whose own nature is beyond words and who is without any individual nature?"
+  },
+  {
+   "section": "18",
+   "verse": 80,
+   "label": "Adhyaya 18, Shloka 80",
+   "shloka": "न स्वर्गो नैव नरको जीवन्मुक्तिर्न चैव हि।\n\nबहुनात्र किमुक्तेन योगदृष्ट्या न किंचन।।\n ",
+   "translation": "There is no heaven, nor indeed any hell, nor even liberation while living. What is the use of saying much here? In the vision of yoga, there is nothing at all."
+  },
+  {
+   "section": "18",
+   "verse": 81,
+   "label": "Adhyaya 18, Shloka 81",
+   "shloka": "नैव प्रार्थयते लाभं नालाभेनानुशोचति।\n\nधीरस्य शीतलं चित्तममृतेनैव पूरितम्।।\n ",
+   "translation": "He does not long for gain at all, nor does he grieve over loss; the cool mind of the steadfast one is filled with nectar itself."
+  },
+  {
+   "section": "18",
+   "verse": 82,
+   "label": "Adhyaya 18, Shloka 82",
+   "shloka": "न शान्तं स्तौति निष्कामो न दुष्टमपि निन्दति।\n\nसमदुःखसुखस्तृप्तः किंचित्कृत्यं न पश्यति।।\n ",
+   "translation": "Free from desire, he does not praise the peaceful one, nor does he blame even the wicked. Equal in sorrow and joy and content, he sees nothing whatsoever that must be done."
+  },
+  {
+   "section": "18",
+   "verse": 83,
+   "label": "Adhyaya 18, Shloka 83",
+   "shloka": "धीरो न द्वेष्टि संसारमात्मानं न दिदृक्षति।\n\nहर्षामर्षविनिर्मुक्तो न मृतो न च जीवति।।\n ",
+   "translation": "The steadfast one neither hates worldly existence nor longs to behold the Self. Freed from joy and anger, he is neither dead nor does he live."
+  },
+  {
+   "section": "18",
+   "verse": 84,
+   "label": "Adhyaya 18, Shloka 84",
+   "shloka": "निःस्नेहः पुत्रदारादौ निष्कामो विषयेषु च।\n\nनिश्चिन्तः स्वशरीरेऽपि निराशः शोभते बुधः।।\n ",
+   "translation": "Without attachment to sons, wife and the like, without desire for the objects of the senses, free of concern even for his own body, and free of hope, the wise one shines."
+  },
+  {
+   "section": "18",
+   "verse": 85,
+   "label": "Adhyaya 18, Shloka 85",
+   "shloka": "तुष्टिः सर्वत्र धीरस्य यथापतितवर्तिनः।\n\nस्वच्छन्दं चरतो देशान्यत्रास्तमितशायिनः।।\n ",
+   "translation": "Contentment is everywhere for the steadfast one who lives on whatever comes his way, who wanders the lands at his own free will, and who lies down to sleep wherever the sun happens to set."
+  },
+  {
+   "section": "18",
+   "verse": 86,
+   "label": "Adhyaya 18, Shloka 86",
+   "shloka": "पततूदेतु वा देहो नास्य चिन्ता महात्मनः।\n\nस्वभावभूमिविश्रान्तिविस्मृताशेषसंसृतेः।।\n ",
+   "translation": "Let the body fall or let it rise; the great-souled one has no concern for it, for, resting in the ground of his own true nature, he has forgotten the whole of worldly existence."
+  },
+  {
+   "section": "18",
+   "verse": 87,
+   "label": "Adhyaya 18, Shloka 87",
+   "shloka": "अकिंचनः कामचारो निर्द्वन्द्वश्छिन्नसंशयः।\n\nअसक्तः सर्वभावेषु केवलो रमते बुधः।।\n ",
+   "translation": "Possessing nothing, moving as he pleases, free from the pairs of opposites, his doubts cut away, unattached to all things, the wise one rejoices, alone."
+  },
+  {
+   "section": "18",
+   "verse": 88,
+   "label": "Adhyaya 18, Shloka 88",
+   "shloka": "निर्ममः शोभते धीरः समलोष्टाश्मकाञ्चनः।\n\nसुभिन्नहृदयग्रन्थिर्विनिर्धूतरजस्तमः।।\n ",
+   "translation": "Free from all sense of 'mine', the steadfast sage shines forth, regarding a clod of earth, a stone and gold as equal; the knot of his heart has been cut clean through, and rajas and tamas have been shaken off."
+  },
+  {
+   "section": "18",
+   "verse": 89,
+   "label": "Adhyaya 18, Shloka 89",
+   "shloka": "सर्वत्रानवधानस्य न किंचिद्वासना हृदि।\n\nमुक्तात्मनो वितृप्तस्य तुलना केन जायते।।\n ",
+   "translation": "In the heart of one who is unconcerned with everything, there are no latent desires whatsoever. With whom can such a liberated, fully contented soul be compared?"
+  },
+  {
+   "section": "18",
+   "verse": 90,
+   "label": "Adhyaya 18, Shloka 90",
+   "shloka": "जानन्नपि न जानाति पश्यन्नपि न पश्यति।\n\nब्रुवन्नपि न च ब्रूते कोऽन्यो निर्वासनादृते।।\n ",
+   "translation": "Though knowing, he does not know; though seeing, he does not see; though speaking, he does not speak. Who else but the one free from desires can be like this?"
+  },
+  {
+   "section": "18",
+   "verse": 91,
+   "label": "Adhyaya 18, Shloka 91",
+   "shloka": "भिक्षुर्वा भूपतिर्वापि यो निष्कामः स शोभते।\n\nभावेषु गलिता यस्य शोभनाशोभना मतिः।।\n ",
+   "translation": "Whether a mendicant or a king, he who is free from desire shines forth, he whose notion of things as good or bad has fallen away."
+  },
+  {
+   "section": "18",
+   "verse": 92,
+   "label": "Adhyaya 18, Shloka 92",
+   "shloka": "क्व स्वाच्छन्द्यं क्व सङ्कोचः क्व वा तत्त्वविनिश्चयः।\n\nनिर्व्याजार्जवभूतस्य चरितार्थस्य योगिनः।।\n ",
+   "translation": "Where is self-will, where is restraint, or where is the ascertainment of truth for the yogin who has become guileless straightforwardness itself and whose purpose has been fulfilled?"
+  },
+  {
+   "section": "18",
+   "verse": 93,
+   "label": "Adhyaya 18, Shloka 93",
+   "shloka": "आत्मविश्रान्तितृप्तेन निराशेन गतार्तिना।\n\nअन्तर्यदनुभूयेत तत्कथं कस्य कथ्यते।।\n ",
+   "translation": "What is inwardly experienced by one who is content through resting in the Self, free of desire, his sorrow gone, how can that be told, and to whom?"
+  },
+  {
+   "section": "18",
+   "verse": 94,
+   "label": "Adhyaya 18, Shloka 94",
+   "shloka": "सुप्तोऽपि न सुषुप्तौ च स्वप्नेऽपि शयितो न च।\n\nजागरेऽपि न जागर्ति धीरस्तृप्तः पदे पदे।।\n ",
+   "translation": "Though asleep, he is not in deep sleep; though lying in dream, he does not dream; though in waking, he is not awake: the wise one is content at every step."
+  },
+  {
+   "section": "18",
+   "verse": 95,
+   "label": "Adhyaya 18, Shloka 95",
+   "shloka": "ज्ञः सचिन्तोऽपि निश्चिन्तः सेन्द्रियोऽपि निरिन्द्रियः।\n\nसबुद्धिरपि निर्बुद्धिः साहङ्कारोऽनहंकृतिः।।\n ",
+   "translation": "The wise one, though having thoughts, is free from thought; though having senses, is without senses; though endowed with intellect, is without intellect; though having an ego, is free from ego."
+  },
+  {
+   "section": "18",
+   "verse": 96,
+   "label": "Adhyaya 18, Shloka 96",
+   "shloka": "न सुखी न च वा दुःखी न विरक्तो न सङ्गवान्।\n\nन मुमुक्षुर्न वा मुक्तो न किंचिन्न च किंचन।।\n ",
+   "translation": "He is neither happy nor unhappy, neither detached nor attached, neither seeking liberation nor liberated; he is neither something nor anything at all."
+  },
+  {
+   "section": "18",
+   "verse": 97,
+   "label": "Adhyaya 18, Shloka 97",
+   "shloka": "विक्षेपेऽपि न विक्षिप्तः समाधौ न समाधिमान्।\n\nजाड्येऽपि न जडो धन्यः पाण्डित्येऽपि न पण्डितः।।\n ",
+   "translation": "Even in distraction he is not distracted; in meditative absorption he is not one who possesses absorption; even in dullness he is not dull; even in learning he is not learned: blessed is he."
+  },
+  {
+   "section": "18",
+   "verse": 98,
+   "label": "Adhyaya 18, Shloka 98",
+   "shloka": "मुक्तो यथास्थितिस्वस्थः कृतकर्तव्यनिर्वृतः।\n\nसमः सर्वत्र वैतृष्ण्यान्न स्मरत्यकृतं कृतम्।।\n ",
+   "translation": "The liberated one, at ease in whatever state he finds himself, content in having done what was to be done, and equal everywhere, through freedom from craving does not recall what he has done or left undone."
+  },
+  {
+   "section": "18",
+   "verse": 99,
+   "label": "Adhyaya 18, Shloka 99",
+   "shloka": "न प्रीयते वन्द्यमानो निन्द्यमानो न कुप्यति।\n\nनैवोद्विजति मरणे जीवने नाभिनन्दति।।\n ",
+   "translation": "Being praised, he is not pleased; being blamed, he does not become angry. He is not at all disturbed by death, nor does he rejoice in life."
+  },
+  {
+   "section": "18",
+   "verse": 100,
+   "label": "Adhyaya 18, Shloka 100",
+   "shloka": "न धावति जनाकीर्णं नारण्यमुपशान्तधीः।\n\nयथातथा यत्रतत्र सम एवावतिष्ठते।।\n ",
+   "translation": "The one whose mind is wholly at peace runs neither toward the crowded haunts of men nor toward the forest; however things may be and wherever he is, he abides ever the same."
+  },
+  {
+   "section": "19",
+   "verse": 2,
+   "label": "Adhyaya 19, Shloka 2",
+   "shloka": "तत्त्वविज्ञानसन्दंशमादाय हृदयोदरात्।\n\nनानाविधपरामर्शशल्योद्धारः कृतो मया।।\n ",
+   "translation": "Taking up the pincers of the knowledge of truth, I have drawn out from the depths of my heart the thorn of manifold opinions."
+  },
+  {
+   "section": "19",
+   "verse": 3,
+   "label": "Adhyaya 19, Shloka 3",
+   "shloka": "क्व धर्मः क्व च वा कामः क्व चार्थः क्व विवेकिता।\n\nक्व द्वैतं क्व च वाद्वैतं स्वमहिम्नि स्थितस्य मे।।\n ",
+   "translation": "Where is duty, where is pleasure, where is wealth, and where is discernment? Where is duality, and where even non-duality, for me who abide in my own greatness?"
+  },
+  {
+   "section": "19",
+   "verse": 4,
+   "label": "Adhyaya 19, Shloka 4",
+   "shloka": "क्व भूतं क्व भविष्यद्वा वर्तमानमपि क्व वा।\n\nक्व देशः क्व च वा नित्यं स्वमहिम्नि स्थितस्य मे।।\n ",
+   "translation": "Where is the past, where the future, or even the present? Where is space, and where even the eternal, for me who abide in my own glory?"
+  },
+  {
+   "section": "19",
+   "verse": 5,
+   "label": "Adhyaya 19, Shloka 5",
+   "shloka": "क्व चात्मा क्व च वानात्मा क्व शुभं क्वाशुभं यथा।\n\nक्व चिन्ता क्व च वाचिन्ता स्वमहिम्नि स्थितस्य मे।।\n ",
+   "translation": "For me, abiding in my own glory, where is the Self and where the not-Self, where is good and where is evil, where is thought and where is the absence of thought?"
+  },
+  {
+   "section": "19",
+   "verse": 6,
+   "label": "Adhyaya 19, Shloka 6",
+   "shloka": "क्व स्वप्नः क्व सुषुप्तिर्वा क्व च जागरणं तथा।\n\nक्व तुरियं भयं वापि स्वमहिम्नि स्थितस्य मे।।\n ",
+   "translation": "Where is dreaming, where is deep sleep, and where too is waking? Where is the fourth state, or even fear, for me who abide in my own greatness?"
+  },
+  {
+   "section": "19",
+   "verse": 7,
+   "label": "Adhyaya 19, Shloka 7",
+   "shloka": "क्व दूरं क्व समीपं वा बाह्यं क्वाभ्यन्तरं क्व वा।\n\nक्व स्थूलं क्व च वा सूक्ष्मं स्वमहिम्नि स्थितस्य मे।।\n ",
+   "translation": "Where is far, or where is near; where is outside, or where is inside; where is gross, and where is subtle, for me who abides in my own greatness?"
+  },
+  {
+   "section": "19",
+   "verse": 8,
+   "label": "Adhyaya 19, Shloka 8",
+   "shloka": "क्व मृत्युर्जीवितं वा क्व लोकाः क्वास्य क्व लौकिकम्।\n\nक्व लयः क्व समाधिर्वा स्वमहिम्नि स्थितस्य मे।।\n ",
+   "translation": "Where is death, or where is life? Where are the worlds, and where for such a one is worldly concern? Where is dissolution, or where is meditative absorption, for me who abide in my own glory?"
+  },
+  {
+   "section": "19",
+   "verse": 9,
+   "label": "Adhyaya 19, Shloka 9",
+   "shloka": "अलं त्रिवर्गकथया योगस्य कथयाप्यलम्।\n\nअलं विज्ञानकथया विश्रान्तस्य ममात्मनि।।\n ",
+   "translation": "Enough of talk about the three aims of life, enough too of talk about yoga, enough of talk about knowledge, for me who rest in the Self."
+  },
+  {
+   "section": "20",
+   "verse": 1,
+   "label": "Adhyaya 20, Shloka 1",
+   "shloka": "जनक उवाच\n\nक्व भूतानि क्व देहो वा क्वेन्द्रियाणि क्व वा मनः।\n\nक्व शून्यं क्व च नैराश्यं मत्स्वरूपे निरञ्जने।।\n ",
+   "translation": "Janaka said: In my own stainless nature, where are the elements, where is the body, where are the senses, or where is the mind? Where is the void, and where is despair?"
+  },
+  {
+   "section": "20",
+   "verse": 2,
+   "label": "Adhyaya 20, Shloka 2",
+   "shloka": "क्व शास्त्रं क्वात्मविज्ञानं क्व वा निर्विषयं मनः।\n\nक्व तृप्तिः क्व वितृष्णत्वं गतद्वन्द्वस्य मे सदा।।\n ",
+   "translation": "Where is scripture, where is knowledge of the Self, or where is a mind free of objects? Where is contentment, where is freedom from craving, for me who am ever beyond the pairs of opposites?"
+  },
+  {
+   "section": "20",
+   "verse": 3,
+   "label": "Adhyaya 20, Shloka 3",
+   "shloka": "क्व विद्या क्व च वाविद्या क्वाहं क्वेदं मम क्व वा।\n\nक्व बन्धः क्व च वा मोक्षः स्वरूपस्य क्व रूपिता।।\n ",
+   "translation": "Where is knowledge, and where is ignorance; where is 'I', where is 'this', and where is 'mine'? Where is bondage, and where is liberation? Where, for one's own true nature, is there any possession of form?"
+  },
+  {
+   "section": "20",
+   "verse": 4,
+   "label": "Adhyaya 20, Shloka 4",
+   "shloka": "क्व प्रारब्धानि कर्माणि जीवन्मुक्तिरपि क्व वा।\n\nक्व तद्विदेहकैवल्यं निर्विशेषस्य सर्वदा।।\n ",
+   "translation": "For one who is ever without distinguishing attributes, where are the actions whose fruits have begun to unfold, where indeed is liberation while living, and where is that isolation beyond the body?"
+  },
+  {
+   "section": "20",
+   "verse": 5,
+   "label": "Adhyaya 20, Shloka 5",
+   "shloka": "क्व कर्ता क्व च वा भोक्ता निष्क्रियं स्फुरणं क्व वा।\n\nक्वापरोक्षं फलं वा क्व निःस्वभावस्य मे सदा।।\n ",
+   "translation": "Where is the doer, and where the enjoyer? Where is actionless shining, and where the immediate fruit, for me, who am forever without any nature of my own?"
+  },
+  {
+   "section": "20",
+   "verse": 6,
+   "label": "Adhyaya 20, Shloka 6",
+   "shloka": "क्व लोकः क्व मुमुक्षुर्वा क्व योगी ज्ञानवान्क्व वा।\n\nक्व बद्धः क्व च वा मुक्तः स्वस्वरूपेऽहमद्वये।।\n ",
+   "translation": "Where is the world, or where the seeker of liberation? Where the yogī, or where the man of knowledge? Where the bound, and where the liberated, for me, abiding in my own nondual nature?"
+  },
+  {
+   "section": "20",
+   "verse": 7,
+   "label": "Adhyaya 20, Shloka 7",
+   "shloka": "क्व सृष्टिः क्व च संहारः क्व साध्यं क्व च साधनम्।\n\nक्व साधकः क्व सिद्धिर्वा स्वस्वरूपेऽहमद्वये।।\n ",
+   "translation": "Where is creation, and where is dissolution? Where is the goal, and where the means? Where is the seeker, or where the attainment, for me who abide in my own non-dual nature?"
+  },
+  {
+   "section": "20",
+   "verse": 8,
+   "label": "Adhyaya 20, Shloka 8",
+   "shloka": "क्व प्रमाता प्रमाणं वा क्व प्रमेयं क्व च प्रमा।\n\nक्व किंचित्क्व न किंचिद्वा सर्वदा विमलस्य मे।।\n ",
+   "translation": "For me, who am ever stainless, where is the knower, or the means of knowledge, where the object of knowledge, and where knowledge itself? Where is anything, or where is nothing?"
+  },
+  {
+   "section": "20",
+   "verse": 9,
+   "label": "Adhyaya 20, Shloka 9",
+   "shloka": "क्व विक्षेपः क्व चैकाग्र्यं क्व निर्बोधः क्व मूढता।\n\nक्व हर्षः क्व विषादो वा सर्वदा निष्क्रियस्य मे।।\n ",
+   "translation": "For me, who am ever free of action, where is distraction and where is one-pointedness, where is ignorance and where is delusion? Where is joy, or where is sorrow?"
+  },
+  {
+   "section": "20",
+   "verse": 10,
+   "label": "Adhyaya 20, Shloka 10",
+   "shloka": "क्व चैष व्यवहारो वा क्व च सा परमार्थता।\n\nक्व सुखं क्व च वा दुःखं निर्विमर्शस्य मे सदा।।\n ",
+   "translation": "Where is this worldly conduct, and where is that supreme truth? Where is happiness, and where is sorrow, for me who am ever free of deliberation?"
+  },
+  {
+   "section": "20",
+   "verse": 11,
+   "label": "Adhyaya 20, Shloka 11",
+   "shloka": "क्व माया क्व च संसारः क्व प्रीतिर्विरतिः क्व वा।\n\nक्व जीवः क्व च तद्ब्रह्म सर्वदा विमलस्य मे।।\n ",
+   "translation": "Where is illusion, and where is worldly existence? Where is attachment, or where is detachment? Where is the individual soul, and where is that Brahman, for me who am ever stainless?"
+  },
+  {
+   "section": "20",
+   "verse": 12,
+   "label": "Adhyaya 20, Shloka 12",
+   "shloka": "क्व प्रवृत्तिर्निर्वृत्तिर्वा क्व मुक्तिः क्व च बन्धनम्।\n\nकूटस्थनिर्विभागस्य स्वस्थस्य मम सर्वदा।।\n ",
+   "translation": "Where is activity or cessation, where is liberation, and where is bondage for me, who am ever immutable, undivided, and abiding in my own Self?"
+  },
+  {
+   "section": "20",
+   "verse": 13,
+   "label": "Adhyaya 20, Shloka 13",
+   "shloka": "क्वोपदेशः क्व वा शास्त्रं क्व शिष्यः क्व च वा गुरुः।\n\nक्व चास्ति पुरुषार्थो वा निरुपाधेः शिवस्य मे।।\n ",
+   "translation": "Where is instruction, or where is scripture? Where is the disciple, or where the guru? And where is there any goal of human life for me, who am Śiva, free of all limiting adjuncts?"
+  },
+  {
+   "section": "20",
+   "verse": 14,
+   "label": "Adhyaya 20, Shloka 14",
+   "shloka": "क्व चास्ति क्व च वा नास्ति क्वास्ति चैकं क्व च द्वयम्।\n\nबहुनात्र किमुक्तेन किंचिन्नोत्तिष्ठते मम।।\n ",
+   "translation": "Where is existence, and where is non-existence? Where is oneness, and where is duality? What use is there in saying much here? Nothing at all arises for me."
+  }
+ ]
+}

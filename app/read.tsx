@@ -1,23 +1,31 @@
 // app/read.tsx
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import {
-  Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import {
-  getChapterCounts,
-  getVersesForChapter,
-  searchShlokasLike,
-  getChapterBaseIndex,
-  getGlobalIndexMap,
-} from '../lib/shloka';
+  TEXTS,
+  downloadText,
+  getSectionVerses,
+  getTextMeta,
+  getTextSections,
+  getTextTotal,
+  isKnownText,
+  isTextDownloaded,
+  locateIndex,
+  searchText,
+  type TextSlug,
+} from '../lib/texts';
+import { textIndex } from '../lib/progress';
 import { useKriya } from '../lib/store';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-// Add haptics import
-import { buttonPressHaptic, selectionHaptic } from '../lib/haptics';
+import { buttonPressHaptic, errorHaptic, selectionHaptic } from '../lib/haptics';
+import { showAppToast } from '../lib/appToast';
+import { TranslationLanguageMenu } from '../components/TranslationLanguageMenu';
 import Feather from '@react-native-vector-icons/feather/static';
 
 // Traditional chapter titles of the Bhagavad Gita (not stored in the DB).
@@ -74,54 +82,86 @@ const COLORS = {
 
 export default function Read() {
   const isDarkMode = useKriya(s => s.isDarkMode);
-  const currentShloka = useKriya(s => s.currentShloka);
+  const linkedText = useKriya(s => s.linkedText);
+  const libraryVersion = useKriya(s => s.libraryVersion);
+  const bumpLibraryVersion = useKriya(s => s.bumpLibraryVersion);
   const c = isDarkMode ? COLORS.dark : COLORS.light;
-  const chapters = useMemo(() => getChapterCounts(), []);
 
-  // Where the reader is (same shloka Home and History show). Read once per visit.
+  // Which text is open: the route's `book` (from a verse screen), else the
+  // text linked to tasks. Switchable from the title menu.
+  const params = useLocalSearchParams<{ book?: string | string[] }>();
+  const routeBook = Array.isArray(params.book) ? params.book[0] : params.book;
+  const [book, setBook] = useState<TextSlug>(() =>
+    isKnownText(routeBook) && isTextDownloaded(routeBook) ? routeBook : linkedText
+  );
+  const [downloading, setDownloading] = useState<TextSlug | null>(null);
+
+  // libraryVersion is read so the sections are re-read after a text is
+  // downloaded or updated in the background.
+  const sections = useMemo(
+    () => (libraryVersion >= 0 ? getTextSections(book, CHAPTER_NAMES) : []),
+    [book, libraryVersion]
+  );
+
+  // Where the reader is in this text (same verse Home shows when it's the
+  // linked text; otherwise where they left it). Read once per text.
+  // linkedText is read so this recomputes when the user switches the link.
   const current = useMemo(() => {
-    const { data } = currentShloka();
-    return data
-      ? { chapter: data.chapter_number, verse: data.verse_number }
-      : { chapter: chapters.length ? chapters[0].chapter : 1, verse: 1 };
-  }, [currentShloka, chapters]);
+    if (!linkedText) return null;
+    return locateIndex(sections, textIndex(book, getTextTotal(book)));
+  }, [book, sections, linkedText]);
 
-  const [chapter, setChapter] = useState<number>(current.chapter);
+  // Selected section, remembered per text; defaults to the reader's section.
+  const [picked, setPicked] = useState<{ book: TextSlug; id: string } | null>(null);
+  const sectionId = picked?.book === book ? picked.id : (current?.section.id ?? sections[0]?.id);
+  const section = sections.find(sec => sec.id === sectionId) ?? sections[0];
+
   const [query, setQuery] = useState('');
   const trimmedQuery = query.trim();
 
-  // TELUGU DISABLED: language selector hidden while Telugu features are paused.
-  // const language = useKriya(s => s.language);
-  // const setLanguage = useKriya(s => s.setLanguage);
-
-  // Best available translation for a verse in the selected language.
-  const textFor = (item: { translation_2: string | null; description: string | null; text: string }) =>
-    // TELUGU DISABLED: Telugu DB lookup skipped; always show English content.
-    (item.translation_2 ?? item.description ?? item.text);
-
-  const verses = useMemo(() => getVersesForChapter(chapter), [chapter]);
-  // Global index of this chapter's first verse (one query). Verses are
-  // contiguous, so each row's link index is base + verse_number - 1 with
-  // no per-row DB calls during render.
-  const baseIndex = useMemo(() => getChapterBaseIndex(chapter), [chapter]);
-  // Chapter/verse -> global index for search results. Built lazily on first
-  // search (one scan; the shloka table is static) so mounting the screen
-  // never pays for it.
-  const indexMapRef = useRef<Map<string, number> | null>(null);
-  const lookupGlobalIndex = (chapterNumber: number, verseNumber: number): number => {
-    if (!indexMapRef.current) indexMapRef.current = getGlobalIndexMap();
-    return indexMapRef.current.get(`${chapterNumber}.${verseNumber}`) ?? 0;
-  };
+  const verses = useMemo(
+    () => (section ? getSectionVerses(book, section) : []),
+    [book, section]
+  );
   const results = useMemo(
-    () => (trimmedQuery ? searchShlokasLike(trimmedQuery) : []),
-    [trimmedQuery]
+    () => (trimmedQuery ? searchText(book, trimmedQuery) : []),
+    [book, trimmedQuery]
   );
 
-  // Add haptic feedback for chapter selection
-  const handleChapterSelect = (chapterNumber: number) => {
-    selectionHaptic(); // Haptic feedback for chapter selection
-    setChapter(chapterNumber);
+  const handleSectionSelect = (id: string) => {
+    selectionHaptic();
+    setPicked({ book, id });
   };
+
+  // Title menu: switch text, downloading it first if needed.
+  const selectBook = async (slug: TextSlug) => {
+    if (slug === book) return;
+    selectionHaptic();
+    if (isTextDownloaded(slug)) {
+      setBook(slug);
+      setQuery('');
+      return;
+    }
+    if (downloading) return;
+    const title = getTextMeta(slug).title;
+    setDownloading(slug);
+    showAppToast({ type: 'info', text1: `Downloading ${title}…`, duration: 60_000, position: 'bottom' });
+    try {
+      await downloadText(slug);
+      bumpLibraryVersion();
+      setBook(slug);
+      setQuery('');
+      showAppToast({ type: 'success', text1: `${title} downloaded`, duration: 2000, position: 'bottom' });
+    } catch (err) {
+      console.warn('[Read] Text download failed:', err);
+      errorHaptic();
+      showAppToast({ type: 'error', text1: `Couldn't download ${title}`, duration: 2500, position: 'bottom' });
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  const meta = getTextMeta(book);
 
   return (
     <LinearGradient
@@ -131,24 +171,29 @@ export default function Read() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <StatusBar style={isDarkMode ? "light" : "dark"} />
 
-        <Text style={[styles.title, { color: isDarkMode ? '#f9fafb' : '#000000' }]}>
-          Bhagavad Gita
-        </Text>
+        <View style={styles.titleRow}>
+          <TranslationLanguageMenu
+            isDarkMode={isDarkMode}
+            actions={TEXTS.map(t => ({
+              id: t.slug,
+              title: t.slug === linkedText ? `${t.title} · linked to tasks` : t.title,
+              state: (t.slug === book ? 'on' : 'off') as 'on' | 'off',
+            }))}
+            onPressAction={e => { void selectBook(e.nativeEvent.event as TextSlug); }}
+          >
+            <View style={styles.titleButton} accessibilityRole="button" accessibilityLabel={`${meta.title}. Change text`}>
+              <Text style={[styles.title, styles.titleInline, { color: isDarkMode ? '#f9fafb' : '#000000' }]}>
+                {meta.title}
+              </Text>
+              {downloading ? (
+                <ActivityIndicator size="small" color={c.accent} />
+              ) : (
+                <Feather name="chevron-down" size={20} color={c.muted} />
+              )}
+            </View>
+          </TranslationLanguageMenu>
+        </View>
 
-        {/* TELUGU DISABLED: language toggle hidden while Telugu features are paused.
-        <Pressable
-          onPress={() => {
-            selectionHaptic();
-            setLanguage(language === 'en' ? 'te' : 'en');
-          }}
-          hitSlop={8}
-          style={[styles.langToggle, { backgroundColor: isDarkMode ? '#1f2937' : 'white', borderColor: isDarkMode ? '#374151' : '#e5e7eb' }]}
-        >
-          <Text style={{ fontSize: 13, fontWeight: '700', fontFamily: language === 'te' ? 'NTR' : undefined, color: isDarkMode ? '#f9fafb' : '#000000' }}>
-            {language === 'en' ? 'English' : 'తెలుగు'}
-          </Text>
-        </Pressable>
-        */}
         <View style={[styles.search, { backgroundColor: c.field, borderColor: c.fieldBorder }]}>
           <TextInput
             placeholder="Search shlokas . . ."
@@ -177,8 +222,9 @@ export default function Read() {
         {trimmedQuery ? (
           // SEARCH RESULTS
           <FlashList
+            key={`search-${book}`}
             data={results}
-            keyExtractor={(r) => `${r.chapter_number}.${r.verse_number}`}
+            keyExtractor={(r) => String(r.index)}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
               <View style={styles.empty}>
@@ -190,76 +236,61 @@ export default function Read() {
                 </Text>
               </View>
             }
-            renderItem={({ item }) => {
-              const idx = lookupGlobalIndex(item.chapter_number, item.verse_number);
-              return (
-                <Link
-                  href={{ pathname: '/shloka/[id]', params: { id: String(idx) } }}
-                  replace asChild
+            renderItem={({ item }) => (
+              <Link
+                href={{ pathname: '/shloka/[id]', params: { id: String(item.index), book } }}
+                replace asChild
+              >
+                <Pressable
+                  // Link asChild needs a single style object, not an array.
+                  style={StyleSheet.flatten([
+                    styles.resultRow,
+                    { backgroundColor: c.card }
+                  ])}
+                  android_ripple={{ color: '#cccccc18'}}
+                  onPress={() => buttonPressHaptic()}
                 >
-                  <Pressable
-                    // Link asChild needs a single style object, not an array.
-                    style={StyleSheet.flatten([
-                      styles.resultRow,
-                      { backgroundColor: c.card }
-                    ])}
-                    android_ripple={{ color: '#cccccc18'}}
-                    onPress={() => buttonPressHaptic()} // Add haptic for search result tap
-                  >
-                    <Text style={[
-                      styles.resultMeta,
-                      { color: c.accent }
-                    ]}>
-                      {item.chapter_number}.{item.verse_number}
-                    </Text>
-                    <Text style={[
-                      styles.resultText,
-                      // TELUGU DISABLED: language === 'te' && styles.teluguText,
-                      { color: c.text }
-                    ]} numberOfLines={2}>
-                      {textFor(item)}
-                    </Text>
-                  </Pressable>
-                </Link>
-              );
-            }}
+                  <Text style={[styles.resultMeta, { color: c.accent }]}>
+                    {item.short}
+                  </Text>
+                  <Text style={[styles.resultText, { color: c.text }]} numberOfLines={2}>
+                    {item.translation || item.shloka}
+                  </Text>
+                </Pressable>
+              </Link>
+            )}
             contentContainerStyle={{ paddingBottom: 40 }}
           />
         ) : (
           <View style={styles.split}>
-            {/* CHAPTERS LIST */}
+            {/* SECTIONS LIST (Gita chapters, Katha vallis…) */}
             <View style={styles.left}>
               <FlashList
-                data={chapters}
-                keyExtractor={(ch) => String(ch.chapter)}
+                key={`sections-${book}`}
+                data={sections}
+                keyExtractor={(sec) => sec.id}
                 showsVerticalScrollIndicator={false}
-                // Open with the reader's chapter in view.
-                initialScrollIndex={Math.max(0, chapters.findIndex(ch => ch.chapter === current.chapter) - 2)}
+                // Open with the reader's section in view.
+                initialScrollIndex={Math.max(0, sections.findIndex(sec => sec.id === current?.section.id) - 2)}
                 renderItem={({ item }) => {
-                  const sel = item.chapter === chapter;
+                  const sel = item.id === section?.id;
                   return (
                     <Pressable
-                      onPress={() => handleChapterSelect(item.chapter)}
+                      onPress={() => handleSectionSelect(item.id)}
                       style={[
                         styles.chRow,
                         { backgroundColor: sel ? c.selected : 'transparent' }
                       ]}
                       android_ripple={{ color: '#cccccc18'}}
                       accessibilityRole="button"
-                      accessibilityLabel={`Chapter ${item.chapter}, ${item.verses} verses`}
+                      accessibilityLabel={`${item.title}, ${item.n} verses`}
                       accessibilityState={{ selected: sel }}
                     >
-                      <Text style={[
-                        styles.chText,
-                        { color: sel ? c.text : c.body }
-                      ]}>
-                        {item.chapter}
+                      <Text style={[styles.chText, { color: sel ? c.text : c.body }]}>
+                        {item.short}
                       </Text>
-                      <Text style={[
-                        styles.chMeta,
-                        { color: c.muted }
-                      ]}>
-                        {item.verses}
+                      <Text style={[styles.chMeta, { color: c.muted }]}>
+                        {item.n}
                       </Text>
                     </Pressable>
                   );
@@ -270,29 +301,28 @@ export default function Read() {
             {/* Hairline between the two columns */}
             <View style={[styles.divider, { backgroundColor: c.divider }]} />
 
-            {/* VERSES LIST FOR SELECTED CHAPTER */}
+            {/* VERSES LIST FOR SELECTED SECTION */}
             <View style={styles.right}>
               <View style={[styles.chapterHeader, { borderBottomColor: c.sep }]}>
                 <Text style={[styles.chapterHeaderTitle, { color: c.text }]}>
-                  Chapter {chapter} · {CHAPTER_NAMES[chapter - 1] ?? ''}
+                  {section?.title ?? ''}
                 </Text>
                 <Text style={[styles.chapterHeaderMeta, { color: c.muted }]}>
                   {verses.length} verses
                 </Text>
               </View>
               <FlashList
-                // Remount per chapter: each chapter starts at the top, and the
-                // reader's chapter opens scrolled to the verse they're on.
-                key={chapter}
+                // Remount per section: each starts at the top, and the
+                // reader's section opens scrolled to the verse they're on.
+                key={`${book}:${section?.id}`}
                 data={verses}
-                keyExtractor={(v) => `${chapter}.${v.verse_number}`}
-                initialScrollIndex={chapter === current.chapter ? Math.max(0, current.verse - 3) : undefined}
+                keyExtractor={(v) => String(v.index)}
+                initialScrollIndex={section && section.id === current?.section.id ? Math.max(0, current.verse - 3) : undefined}
                 renderItem={({ item }) => {
-                  const idx = baseIndex + item.verse_number - 1;
-                  const isCurrent = chapter === current.chapter && item.verse_number === current.verse;
+                  const isCurrent = !!current && section?.id === current.section.id && item.verse === current.verse;
                   return (
                     <Link
-                      href={{ pathname: '/shloka/[id]', params: { id: String(idx) } }}
+                      href={{ pathname: '/shloka/[id]', params: { id: String(item.index), book } }}
                       replace
                       asChild
                     >
@@ -301,31 +331,20 @@ export default function Read() {
                         style={StyleSheet.flatten([styles.vRow, isCurrent && { backgroundColor: c.current }])}
                         android_ripple={{ color: '#cccccc18'}}
                         onPress={() => buttonPressHaptic()}
-                        accessibilityLabel={isCurrent ? `Verse ${item.verse_number}, where you are now` : undefined}
+                        accessibilityLabel={isCurrent ? `Verse ${item.verse}, where you are now` : undefined}
                       >
-                        <Text style={[
-                          styles.vNum,
-                          { color: isCurrent ? c.accent : c.text }
-                        ]}
-                        >
-                          {item.verse_number}
+                        <Text style={[styles.vNum, { color: isCurrent ? c.accent : c.text }]}>
+                          {item.verse}
                         </Text>
-                        <Text style={[
-                          styles.vText,
-                          // TELUGU DISABLED: language === 'te' && styles.teluguText,
-                          { color: c.body }
-                        ]} numberOfLines={2}>
-                          {textFor(item)}
+                        <Text style={[styles.vText, { color: c.body }]} numberOfLines={2}>
+                          {item.translation || item.shloka}
                         </Text>
                       </Pressable>
                     </Link>
                   );
                 }}
                 ItemSeparatorComponent={() => (
-                  <View style={[
-                    styles.sep,
-                    { backgroundColor: c.sep }
-                  ]} />
+                  <View style={[styles.sep, { backgroundColor: c.sep }]} />
                 )}
               />
             </View>
@@ -340,6 +359,9 @@ export default function Read() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1, paddingHorizontal: 16 },
+  titleRow: { alignItems: 'flex-start', marginTop: 12, marginBottom: 8 },
+  titleButton: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  titleInline: { marginTop: 0, marginBottom: 0 },
   title: {
     fontSize: 22,
     fontWeight: '600',

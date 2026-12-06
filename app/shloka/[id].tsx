@@ -14,13 +14,11 @@ import {
 import { TranslationLanguageMenu } from '../../components/TranslationLanguageMenu';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, Easing, runOnJS } from 'react-native-reanimated';
 import {
-  getShlokaAt,
-  getTotalShlokas,
   getPrevNextIndices,
   getTranslationForLanguage,
   getCommentaryForLanguage,
-  type ShlokaRow,
 } from '../../lib/shloka';
+import { GITA, getTextMeta, getTextTotal, getTextVerseAt, isKnownText, type TextVerse } from '../../lib/texts';
 
 import { StatusBar } from 'expo-status-bar';
 import { useKriya } from '../../lib/store';
@@ -52,7 +50,12 @@ const SHLOKA_LIFT_PX = 15;
 export default function ShlokaDetail() {
   // --- Always-on hooks ---
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; book?: string | string[] }>();
+  // Which text this is (Gita when absent, for old links/bookmarks).
+  const rawBook = Array.isArray(params.book) ? params.book[0] : params.book;
+  const book = isKnownText(rawBook) ? rawBook : GITA;
+  const isGita = book === GITA;
+  const libraryVersion = useKriya(s => s.libraryVersion);
   const isDarkMode = useKriya(s => s.isDarkMode);
   const language = useKriya(s => s.language);
   const translationLanguage = useKriya(s => s.translationLanguage);
@@ -73,7 +76,7 @@ export default function ShlokaDetail() {
   // The URL param is the source of truth for the current shloka. When the
   // route changes externally (prev/next or a deep link), the derived value
   // below picks it up on the next render, so no effect-sync is needed.
-  const [row, setRow] = useState<ShlokaRow | null>(null);
+  const [row, setRow] = useState<TextVerse | null>(null);
 
   // Indian-language translation (R2 JSON). Loaded only when a downloaded,
   // non-English language is selected; never triggers a network request.
@@ -85,7 +88,7 @@ export default function ShlokaDetail() {
   useEffect(() => {
     let cancelled = false;
     // Keep a translation loaded while browsing verses in the same language.
-    if (translationLanguage === 'en' || !row || !downloadedTranslations.includes(translationLanguage)) {
+    if (!isGita || translationLanguage === 'en' || !row || !downloadedTranslations.includes(translationLanguage)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting the loaded translation is part of syncing with the selected language/file state; the effect is the single source that feeds the async read below.
       setTranslationText(null);
       setCommentaryText(null);
@@ -109,33 +112,37 @@ export default function ShlokaDetail() {
     return () => {
       cancelled = true;
     };
-  }, [row, translationLanguage, downloadedTranslations]);
+  }, [isGita, row, translationLanguage, downloadedTranslations]);
 
-  const [total, setTotal] = useState<number>(() => {
+  const [totalState, setTotal] = useState<{ book: string; total: number }>(() => {
     try {
-      return getTotalShlokas();
+      return { book, total: getTextTotal(book) };
     } catch {
-      return 0;
+      return { book, total: 0 };
     }
   });
+  // Recount when the text changes (same screen reused with another book).
+  const total = totalState.book === book ? totalState.total : (() => {
+    try { return getTextTotal(book); } catch { return 0; }
+  })();
   // DB may not be ready on first mount (store init happens after DB opens);
   // refill the total once the store reports ready.
   const isReady = useKriya(s => s.ready);
   useEffect(() => {
-    if (!isReady || total > 0) return;
+    if (!isReady) return;
     let nextTotal = 0;
     try {
-      nextTotal = getTotalShlokas();
+      nextTotal = getTextTotal(book);
     } catch {
       // DB still unavailable — keep total at 0.
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- must run synchronously the moment the store reports the DB is ready; React bails out if the value is unchanged.
-    setTotal(nextTotal);
-  }, [isReady, total]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- must run synchronously the moment the store reports the DB is ready (or the text is updated); React bails out if the value is unchanged.
+    setTotal(prev => (prev.book === book && prev.total === nextTotal ? prev : { book, total: nextTotal }));
+  }, [isReady, book, libraryVersion]);
 
   const hasLoadedOnce = useRef(false);
   const transitionIdRef = useRef(0);
-  const pendingRowRef = useRef<ShlokaRow | null>(null);
+  const pendingRowRef = useRef<TextVerse | null>(null);
   const bookmarkLongPressRef = useRef(false);
 
   // Clamp the route param when it falls outside the available shlokas.
@@ -186,9 +193,9 @@ export default function ShlokaDetail() {
       contentTranslateY.value = 0;
       return;
     }
-    let nextRow: ShlokaRow | null = null;
+    let nextRow: TextVerse | null = null;
     try {
-      nextRow = getShlokaAt(currentIndex) ?? null;
+      nextRow = getTextVerseAt(book, currentIndex) ?? null;
     } catch {
       nextRow = null;
     }
@@ -210,7 +217,7 @@ export default function ShlokaDetail() {
       if (!finished) return;
       runOnJS(commitRowAndFadeIn)(transitionId);
     });
-  }, [currentIndex, fade, contentTranslateY, commitRowAndFadeIn]);
+  }, [book, libraryVersion, currentIndex, fade, contentTranslateY, commitRowAndFadeIn]);
 
   const animatedFadeStyle = useAnimatedStyle(() => {
     return {
@@ -236,10 +243,12 @@ const goNext = () => {
 
 const handleBookPress = () => {
   buttonPressHaptic(); // Changed from direct Haptics call - medium haptic for navigation
-  router.replace('/read');
+  router.replace({ pathname: '/read', params: { book } });
 };
 
-  const invalidIndex = currentIndex == null;
+  // A library text that isn't in the DB (e.g. a stale bookmark after a reinstall).
+  const notDownloaded = !isGita && isReady && total === 0;
+  const invalidIndex = currentIndex == null || notDownloaded;
   const loading = !row && !invalidIndex;
 
   const addBookmark = useKriya(s => s.addBookmark);
@@ -247,7 +256,9 @@ const handleBookPress = () => {
 
   // Use a more reactive approach - directly access the bookmarks array
   const bookmarks = useKriya(s => s.bookmarks || []);
-  const bookmarked = currentIndex !== null ? bookmarks.some(b => b.shlokaIndex === currentIndex) : false;
+  const bookmarked = currentIndex !== null
+    ? bookmarks.some(b => b.shlokaIndex === currentIndex && (b.textSlug ?? GITA) === book)
+    : false;
 
   // Add animation ref (remove rotation ref)
   const bookmarkScale = useSharedValue(1);
@@ -260,7 +271,7 @@ const handleBookPress = () => {
       return;
     }
     if (currentIndex === null) return;
-    const rowForBookmark = row ?? getShlokaAt(currentIndex);
+    const rowForBookmark = row ?? getTextVerseAt(book, currentIndex);
     if (!rowForBookmark) return;
 
     // Enhanced haptic feedback based on action
@@ -279,10 +290,10 @@ const handleBookPress = () => {
 
     // Update state and show appropriate toast
     if (bookmarked) {
-      removeBookmark(currentIndex);
+      removeBookmark(currentIndex, book);
       showRemovedToast();
     } else {
-      addBookmark(currentIndex, rowForBookmark);
+      addBookmark(currentIndex, rowForBookmark, book);
       showSavedToast();
     }
   };
@@ -486,6 +497,7 @@ const handleBookPress = () => {
       pathname: '/share2',
       params: {
         id: String(currentIndex),
+        book,
       },
     });
   };
@@ -580,7 +592,9 @@ return (
 
       {/* Action Buttons */}
       <View style={styles.headerActions}>
-        {/* Language selector — native menu (Expo UI) with English + all Indian languages */}
+        {/* Language selector — native menu (Expo UI) with English + all Indian languages.
+            Gita only: the other texts have English translations only. */}
+        {isGita && (
         <TranslationLanguageMenu
           isDarkMode={isDarkMode}
           actions={[
@@ -603,6 +617,7 @@ return (
             <Ionicons name="language" size={18} color={isDarkMode ? '#ffffffff' : '#18464aff'} />
           </View>
         </TranslationLanguageMenu>
+        )}
         {/* Bookmark Button */}
         <Pressable
           onPress={toggleBookmark}
@@ -625,7 +640,8 @@ return (
           </Animated.View>
         </Pressable>
 
-        {/* Play TTS Button */}
+        {/* Play TTS Button — recordings exist for the Gita only */}
+        {isGita && (
         <Pressable
           onPress={handlePlayPress}
           hitSlop={16}
@@ -648,6 +664,7 @@ return (
             />
           )}
         </Pressable>
+        )}
 
         {/* Share Button */}
         <Pressable
@@ -689,7 +706,11 @@ return (
       {/* Body states - removed old header row */}
       {invalidIndex ? (
         <View style={styles.center}>
-          <Text style={{ color: isDarkMode ? '#d1d5db' : '#545454' }}>Invalid shloka index.</Text>
+          <Text style={{ color: isDarkMode ? '#d1d5db' : '#545454' }}>
+            {notDownloaded
+              ? `${getTextMeta(book).title} isn't downloaded. Open it from My Journey to download it.`
+              : 'Invalid shloka index.'}
+          </Text>
         </View>
       ) : loading ? (
         <View style={styles.center}>
@@ -697,8 +718,13 @@ return (
         </View>
       ) : (
         <Animated.View style={animatedFadeStyle}>
+          {!isGita && (
+            <Text style={[styles.headerTitle, styles.bookTitle, { color: isDarkMode ? '#9ca3af' : '#6b7280' }]}>
+              {getTextMeta(book).title}
+            </Text>
+          )}
           <Text style={[styles.headerTitle, { color: isDarkMode ? '#d1d5db' : '#545454' }]}>
-            Adhyaya {row!.chapter_number}, Shloka {row!.verse_number}
+            {row!.label}
           </Text>
 
           {/* Devanagari verse — hidden for non-Devanagari languages when the
@@ -843,6 +869,10 @@ return (
 // ...existing styles remain the same...
 const styles = StyleSheet.create({
   headerIcon: { fontSize: 22, fontWeight: '700' },
+  bookTitle: {
+    fontSize: 16,
+    marginBottom: 6,
+  },
   headerTitle: {
     fontFamily:"Source Serif Pro",
     fontSize: 23,

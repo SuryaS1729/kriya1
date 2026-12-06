@@ -37,6 +37,123 @@ import {
   type TranslationLanguageCode,
 } from '../lib/translationService';
 import { pickProfilePhoto, removeProfilePhoto, useProfilePhotoUri } from '../lib/profilePhoto';
+import {
+  GITA,
+  TEXTS,
+  downloadText,
+  getTextMeta,
+  getTextSections,
+  getTextTotal,
+  getTextVerseAt,
+  isTextDownloaded,
+  locateIndex,
+  type TextSection,
+  type TextSlug,
+} from '../lib/texts';
+import { textIndex } from '../lib/progress';
+
+/**
+ * Download a library text if needed (with toasts). Resolves true when the
+ * text is ready to read. Shared by the Scriptures cards and the linked-text setting.
+ */
+async function ensureTextReady(slug: TextSlug): Promise<boolean> {
+  if (isTextDownloaded(slug)) return true;
+  const title = getTextMeta(slug).title;
+  showAppToast({ type: 'info', text1: `Downloading ${title}…`, duration: 60_000, position: 'bottom' });
+  try {
+    await downloadText(slug);
+    useKriya.getState().bumpLibraryVersion();
+    showAppToast({ type: 'success', text1: `${title} downloaded`, duration: 2000, position: 'bottom' });
+    return true;
+  } catch (err) {
+    console.warn('[Texts] Download failed:', err);
+    errorHaptic();
+    showAppToast({ type: 'error', text1: `Couldn't download ${title}`, duration: 2500, position: 'bottom' });
+    return false;
+  }
+}
+
+// Text linked to tasks: completing a task unlocks the next verse of this text.
+// One text at a time; each keeps its own place (see lib/progress.ts).
+function LinkedTextSettings() {
+  const isDarkMode = useKriya(s => s.isDarkMode);
+  const linkedText = useKriya(s => s.linkedText);
+  const setLinkedText = useKriya(s => s.setLinkedText);
+  useKriya(s => s.libraryVersion); // re-render when a text is downloaded
+  const [busy, setBusy] = useState<TextSlug | null>(null);
+
+  const choose = async (slug: TextSlug) => {
+    if (busy || slug === linkedText) return;
+    selectionHaptic();
+    setBusy(slug);
+    try {
+      if (!(await ensureTextReady(slug))) return;
+      setLinkedText(slug);
+      taskCompleteHaptic();
+      showAppToast({
+        type: 'success',
+        text1: `Tasks now unlock ${getTextMeta(slug).title}`,
+        duration: 2200,
+        position: 'bottom',
+      });
+    } catch (err) {
+      console.warn('[LinkedText] Switch failed:', err);
+      errorHaptic();
+      showAppToast({ type: 'error', text1: "Couldn't switch text", duration: 2500, position: 'bottom' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <View style={[styles.section, !isDarkMode && styles.lightSection]}>
+      <Text style={[styles.sectionTitle, !isDarkMode && styles.lightText]}>Text Linked to Tasks</Text>
+      <Text style={[styles.recitationHint, !isDarkMode && styles.lightSubText]}>
+        Each completed task unlocks the next verse of this text. Every text keeps its place when you switch.
+      </Text>
+      <View style={styles.translationPillsWrap}>
+        {TEXTS.map(t => {
+          const active = t.slug === linkedText;
+          const downloaded = isTextDownloaded(t.slug);
+          return (
+            <Pressable
+              key={t.slug}
+              onPress={() => { void choose(t.slug); }}
+              android_ripple={{ color: '#cccccc18' }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[
+                styles.translationPill,
+                !isDarkMode && styles.lightTranslationPill,
+                downloaded && styles.translationPillDownloaded,
+                downloaded && !isDarkMode && styles.lightTranslationPillDownloaded,
+                active && styles.translationPillActive,
+                active && !isDarkMode && styles.lightTranslationPillActive,
+              ]}
+            >
+              {busy === t.slug ? (
+                <ActivityIndicator size="small" color={isDarkMode ? '#8ba5e1' : '#4a6a9a'} />
+              ) : active ? (
+                <Feather name="check" size={14} color="#ffffff" />
+              ) : downloaded ? null : (
+                <Feather name="download" size={14} color={isDarkMode ? '#9ca3af' : '#64748b'} />
+              )}
+              <Text
+                style={[
+                  styles.translationPillText,
+                  !isDarkMode && styles.lightText,
+                  active && styles.translationPillTextActive,
+                ]}
+              >
+                {t.title}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 
 // Optional profile photo. Shown here and as the home-screen icon that opens
@@ -614,52 +731,46 @@ function SupportLink() {
   );
 }
 
-// Verses per chapter of the Bhagavad Gita (sums to 701).
-const GITA_CHAPTER_LENGTHS = [
-  47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78,
-];
-const GITA_TOTAL_VERSES = GITA_CHAPTER_LENGTHS.reduce((a, b) => a + b, 0);
-
 /**
- * Where the reader is in the Gita, taken from the same shloka the home
- * screen shows (store.currentShloka), so the two can never disagree.
+ * Where the reader is in the text linked to tasks, taken from the same verse
+ * the home screen shows (store.currentShloka), so the two can never disagree.
  * `index` is 0-based, i.e. the number of verses already passed.
  */
-type GitaPosition = { index: number; chapter: number; verse: number };
+type Journey = { slug: TextSlug; index: number; sections: TextSection[] };
 
-function gitaPositionFromIndex(index: number): GitaPosition {
-  let remaining = index;
-  for (let i = 0; i < GITA_CHAPTER_LENGTHS.length; i++) {
-    if (remaining < GITA_CHAPTER_LENGTHS[i]) {
-      return { index, chapter: i + 1, verse: remaining + 1 };
-    }
-    remaining -= GITA_CHAPTER_LENGTHS[i];
-  }
-  return { index: 0, chapter: 1, verse: 1 };
-}
-
-// Gita Progress Component
-const GitaProgress = memo(function GitaProgress({ position }: { position: GitaPosition }) {
+// Journey Component (progress through the text linked to tasks)
+const GitaProgress = memo(function GitaProgress({ journey }: { journey: Journey }) {
   const isDarkMode = useKriya(s => s.isDarkMode);
+  const { slug, index, sections } = journey;
+  const meta = getTextMeta(slug);
 
-  const totalShlokas = GITA_TOTAL_VERSES;
-  const unlockedShlokas = position.index;
-  const progressPercentage = Math.round((unlockedShlokas / totalShlokas) * 100);
-  const currentChapter = position.chapter;
-  const currentVerse = position.verse;
+  const totalShlokas = sections.reduce((sum, sec) => sum + sec.n, 0);
+  const unlockedShlokas = index;
+  const progressPercentage = totalShlokas > 0 ? Math.round((unlockedShlokas / totalShlokas) * 100) : 0;
+  const located = locateIndex(sections, index);
+  const section = located?.section ?? sections[0];
+  const currentVerse = located?.verse ?? 1;
+  const isGita = slug === GITA;
 
-  // Tasks left to finish the current chapter, counting the verse you're on.
-  const chapterLength = GITA_CHAPTER_LENGTHS[currentChapter - 1];
-  const tasksToChapterEnd = chapterLength - currentVerse + 1;
-  const isFinalChapter = currentChapter === GITA_CHAPTER_LENGTHS.length;
+  // Gita keeps its wording; other texts show their own reference.
+  const subtitle = isGita
+    ? `Chapter ${section?.id ?? 1}, Verse ${currentVerse}`
+    : (getTextVerseAt(slug, index)?.label ?? '');
+
+  // Tasks left to finish the current section, counting the verse you're on.
+  const tasksToChapterEnd = section ? section.n - currentVerse + 1 : 0;
+  const isFinalChapter = !!section && section.id === sections[sections.length - 1]?.id;
+  const milestone = isFinalChapter
+    ? `Complete the ${meta.title}`
+    : isGita ? `Chapter ${section?.id} Complete` : `${section?.title} Complete`;
 
   return (
     <View style={[styles.gitaProgressCard, !isDarkMode && styles.lightGitaSection]}>
       <View style={styles.gitaHeader}>
         <View style={styles.gitaTitle}>
-          <Text style={[styles.gitaTitleText, !isDarkMode && styles.lightText]}>Bhagavad Gita Journey</Text>
+          <Text style={[styles.gitaTitleText, !isDarkMode && styles.lightText]}>{meta.title} Journey</Text>
           <Text style={[styles.gitaSubtitle, !isDarkMode && styles.lightSubText]}>
-            Chapter {currentChapter}, Verse {currentVerse}
+            {subtitle}
           </Text>
         </View>
         <View style={styles.gitaStats}>
@@ -691,7 +802,7 @@ const GitaProgress = memo(function GitaProgress({ position }: { position: GitaPo
           </View>
           <View style={styles.milestoneText}>
             <Text style={[styles.milestoneTitle, !isDarkMode && styles.lightText]}>
-              {isFinalChapter ? 'Complete the Gita' : `Chapter ${currentChapter} Complete`}
+              {milestone}
             </Text>
             <Text style={[styles.milestoneDesc, !isDarkMode && styles.lightSubText]}>
               {tasksToChapterEnd} more {tasksToChapterEnd === 1 ? 'task' : 'tasks'} to unlock
@@ -705,12 +816,16 @@ const GitaProgress = memo(function GitaProgress({ position }: { position: GitaPo
 });
 
 
-const ScripturesProgress = memo(function ScripturesProgress({ gitaPosition }: { gitaPosition: GitaPosition }) {
+const ScripturesProgress = memo(function ScripturesProgress() {
   const isDarkMode = useKriya(s => s.isDarkMode);
+  const linkedText = useKriya(s => s.linkedText);
+  useKriya(s => s.libraryVersion); // re-render when a text is downloaded
+  const [opening, setOpening] = useState<TextSlug | null>(null);
 
    const scriptures = [
     {
       id: 'bhagavad-gita',
+      slug: GITA as TextSlug | null,
       title: 'Bhagavad Gita',
       subtitle: 'Krishna & Arjuna',
       totalVerses: 701,
@@ -721,10 +836,11 @@ const ScripturesProgress = memo(function ScripturesProgress({ gitaPosition }: { 
     },
     {
       id: 'Nachiketa-upanishad',
-      title: 'Nachiketa Upanishad',
+      slug: 'kathopanisad' as TextSlug | null,
+      title: getTextMeta('kathopanisad').title,
       subtitle: 'Yama & Nachiketa',
-      totalVerses: 108,
-      isUnlocked: false,
+      totalVerses: 120,
+      isUnlocked: true,
       darkImage: require('../assets/images/scriptures/nachiketa-dark.webp'),
       lightImage: require('../assets/images/scriptures/nachiketa-light.webp'),
       description: 'Dialogue on death, immortality, and self-realization.',
@@ -732,10 +848,11 @@ const ScripturesProgress = memo(function ScripturesProgress({ gitaPosition }: { 
     },
     {
       id: 'ashtavakra-gita',
-      title: 'Ashtavakra Gita',
+      slug: 'astavakragita' as TextSlug | null,
+      title: getTextMeta('astavakragita').title,
       subtitle: 'Janaka & Ashtavakra',
       totalVerses: 298,
-      isUnlocked: false,
+      isUnlocked: true,
       darkImage: require('../assets/images/scriptures/ashtavakra-dark.webp'),
       lightImage: require('../assets/images/scriptures/ashtavakra-light.webp'),
       description: 'Pure non-duality and liberation through self-realization.',
@@ -743,6 +860,7 @@ const ScripturesProgress = memo(function ScripturesProgress({ gitaPosition }: { 
     },
     {
       id: 'Advaita-vedanta',
+      slug: null as TextSlug | null,
       title: 'Advaita Vedanta',
       subtitle: 'Shankaracharya',
       totalVerses: 32000,
@@ -750,21 +868,31 @@ const ScripturesProgress = memo(function ScripturesProgress({ gitaPosition }: { 
       darkImage: require('../assets/images/scriptures/shankara-dark.webp'),
       lightImage: require('../assets/images/scriptures/shankara-light.webp'),
       description: 'The non-dualistic philosophy of oneness',
-      unlockRequirement: 'Complete Ashtavakra Gita',
+      unlockRequirement: 'Coming soon',
     },
 
   ];
   // Images are bundled (assets/images/scriptures) so this works offline.
 
   const handleScripturePress = (scripture: (typeof scriptures)[number]) => {
-    if (scripture.isUnlocked) {
-      // Only the Gita is readable today: open the verse you're on, the
-      // same one the home screen shows.
+    if (scripture.isUnlocked && scripture.slug) {
+      // Open the verse you're on in that text (the home screen's verse for
+      // the linked text), downloading the text first if needed.
+      const slug = scripture.slug;
+      if (opening) return;
       buttonPressHaptic();
-      router.push({
-        pathname: '/shloka/[id]',
-        params: { id: String(gitaPosition.index) },
-      });
+      void (async () => {
+        setOpening(slug);
+        try {
+          if (!(await ensureTextReady(slug))) return;
+          router.push({
+            pathname: '/shloka/[id]',
+            params: { id: String(textIndex(slug, getTextTotal(slug))), book: slug },
+          });
+        } finally {
+          setOpening(null);
+        }
+      })();
       return;
     }
 
@@ -859,10 +987,30 @@ const ScripturesProgress = memo(function ScripturesProgress({ gitaPosition }: { 
               )}
 
               {/* Action Button */}
-              {scripture.isUnlocked && (
+              {scripture.isUnlocked && scripture.slug && (
                 <View style={styles.scriptureAction}>
-                  <Feather name="book-open" size={16} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
-                  <Text style={[styles.scriptureActionText, !isDarkMode && styles.lightScriptureActionText]}>Continue Reading</Text>
+                  {opening === scripture.slug ? (
+                    <ActivityIndicator size="small" color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
+                  ) : (
+                    <Feather
+                      name={isTextDownloaded(scripture.slug) ? 'book-open' : 'download'}
+                      size={16}
+                      color={isDarkMode ? '#8ba5e1' : '#2e4fa3'}
+                    />
+                  )}
+                  <Text style={[styles.scriptureActionText, !isDarkMode && styles.lightScriptureActionText]}>
+                    {!isTextDownloaded(scripture.slug)
+                      ? 'Download'
+                      : scripture.slug === linkedText ? 'Continue Reading' : 'Read'}
+                  </Text>
+                </View>
+              )}
+              {scripture.slug === linkedText && (
+                <View style={styles.unlockRequirement}>
+                  <Feather name="link" size={12} color={isDarkMode ? '#8ba5e1' : '#2e4fa3'} />
+                  <Text style={[styles.unlockText, !isDarkMode && styles.lightSubText]}>
+                    Linked to your tasks
+                  </Text>
                 </View>
               )}
             </View>
@@ -1049,17 +1197,18 @@ export default function History() {
   const isDarkMode = useKriya(s => s.isDarkMode);
   const toggleDarkMode = useKriya(s => s.toggleDarkMode);
   const currentShloka = useKriya(s => s.currentShloka);
+  const linkedText = useKriya(s => s.linkedText);
+  const libraryVersion = useKriya(s => s.libraryVersion);
 
-  // Read once per visit and shared by both progress sections. Nothing here
+  // Read once per visit (and when the linked text changes). Nothing here
   // writes to the store while rendering.
-  const gitaPosition = useMemo(() => {
-    const { index, data } = currentShloka();
-    const position = gitaPositionFromIndex(index);
-    // Trust the DB row's chapter/verse when available.
-    return data
-      ? { ...position, chapter: data.chapter_number, verse: data.verse_number }
-      : position;
-  }, [currentShloka]);
+  // linkedText/libraryVersion are read so this recomputes after switching
+  // the linked text or after a text update.
+  const journey = useMemo<Journey>(() => {
+    const { slug, index } = currentShloka();
+    const sections = linkedText && libraryVersion >= 0 ? getTextSections(slug) : [];
+    return { slug, index, sections };
+  }, [currentShloka, linkedText, libraryVersion]);
 
   return (
     <View style={[styles.container, !isDarkMode && styles.lightContainer]}>
@@ -1133,11 +1282,14 @@ export default function History() {
         <ScrollView showsVerticalScrollIndicator={false}>
           <ProfilePhoto />
 
-          {/* Gita Progress */}
-          <GitaProgress position={gitaPosition} />
+          {/* Progress through the text linked to tasks */}
+          <GitaProgress journey={journey} />
 
           {/* Scriptures Progress List */}
-          <ScripturesProgress gitaPosition={gitaPosition} />
+          <ScripturesProgress />
+
+          {/* Which text tasks unlock */}
+          <LinkedTextSettings />
 
           {/* Notification Settings */}
           <NotificationSettings />

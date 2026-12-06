@@ -148,21 +148,27 @@ TaskRow.displayName = 'TaskRow';
 const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: number }) {
   const ready = useKriya(s => s.ready);
   useKriya(s => s.tasksToday);
+  // Re-read when the linked text changes or a library text is updated.
+  useKriya(s => s.linkedText);
+  useKriya(s => s.libraryVersion);
   const getShloka = useKriya(s => s.currentShloka);
   const isDarkMode = useKriya(s => s.isDarkMode);
   const language = useKriya(s => s.language);
   const [showTranslation, setShowTranslation] = useState(false);
   const toggleScale = useSharedValue(1);
 
-  const { index: shlokaIndex, data: shloka } = ready ? getShloka() : { index: 0, data: null as any };
+  const { slug: shlokaText, index: shlokaIndex, data: shloka } = ready
+    ? getShloka()
+    : { slug: 'gita', index: 0, data: null as any };
 
-  const openShlokaDetail = useCallback(() => {
+  // Plain function: the React Compiler memoizes it.
+  const openShlokaDetail = () => {
     if (!Number.isFinite(shlokaIndex) || shlokaIndex < 0) return;
     router.push({
       pathname: '/shloka/[id]',
-      params: { id: String(shlokaIndex) }
+      params: { id: String(shlokaIndex), book: shlokaText }
     });
-  }, [shlokaIndex]);
+  };
 
   // Deliberately kept as-is: a quick stiff-spring "kick" on release —
   // dip fast, then pop back with a little overshoot. It gives this pill a
@@ -220,7 +226,7 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
             }}
           >
             <Text style={[styles.meta, { color: isDarkMode ? '#eef1f4ff' : '#545454' }]}>
-              Adhyaya {shloka.chapter_number}, Shloka {shloka.verse_number}
+              {shloka.label}
             </Text>
           </Pressable>
         </View>
@@ -230,7 +236,7 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
               fades in from 0 — no flash of the new text at full opacity.
               Returning to Home doesn't remount, so it doesn't re-fade. */}
           <Animated.View
-            key={`${shlokaIndex}-${showTranslation ? 'en' : 'sa'}`}
+            key={`${shlokaText}-${shlokaIndex}-${showTranslation ? 'en' : 'sa'}`}
             entering={SHLOKA_CONTENT_ENTER}
             style={styles.contentSection}
           >

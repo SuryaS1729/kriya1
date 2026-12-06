@@ -14,6 +14,14 @@ import { StatusBar } from 'expo-status-bar';
 import AntDesign from "@react-native-vector-icons/ant-design/static";
 import MaterialIcons from "@react-native-vector-icons/material-icons/static";
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { GITA, getTextMeta } from '../lib/texts';
+
+// "Adhyaya 2, Shloka 47" for the Gita; "Katha Upanishad · Adhyaya 1, Valli 2, Shloka 3" for others.
+function bookmarkRef(b: Bookmark): string {
+  const slug = b.textSlug ?? GITA;
+  const label = b.label ?? `Adhyaya ${b.chapter}, Shloka ${b.verse}`;
+  return slug === GITA ? label : `${getTextMeta(slug).title} · ${label}`;
+}
 
 export default function Bookmarks() {
   const insets = useSafeAreaInsets();
@@ -35,11 +43,14 @@ export default function Bookmarks() {
         backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
         borderColor: isDarkMode ? '#374151' : '#e5e7eb',
       }]}
-      onPress={() => router.push(`/shloka/${item.shlokaIndex}`)}
+      onPress={() => router.push({
+        pathname: '/shloka/[id]',
+        params: { id: String(item.shlokaIndex), book: item.textSlug ?? GITA },
+      })}
     >
       <View style={styles.bookmarkHeader}>
         <Text style={[styles.bookmarkMeta, { color: isDarkMode ? '#9ca3af' : '#6b7280' }]}>
-          Adhyaya {item.chapter}, Shloka {item.verse}
+          {bookmarkRef(item)}
         </Text>
         <Pressable
           onPress={() => setPendingRemove(item)}
@@ -124,13 +135,13 @@ export default function Bookmarks() {
         visible={pendingRemove !== null}
         isDarkMode={isDarkMode}
         title="Remove bookmark?"
-        message={pendingRemove ? `Adhyaya ${pendingRemove.chapter}, Shloka ${pendingRemove.verse} will be removed from your bookmarks.` : undefined}
+        message={pendingRemove ? `${bookmarkRef(pendingRemove)} will be removed from your bookmarks.` : undefined}
         confirmLabel="Remove"
         onCancel={() => setPendingRemove(null)}
         onConfirm={() => {
           const bookmark = pendingRemove;
           setPendingRemove(null);
-          if (bookmark) removeBookmark(bookmark.shlokaIndex);
+          if (bookmark) removeBookmark(bookmark.shlokaIndex, bookmark.textSlug ?? GITA);
         }}
       />
     </SafeAreaView>

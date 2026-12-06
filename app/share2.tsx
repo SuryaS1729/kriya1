@@ -22,7 +22,8 @@ import * as Sharing from 'expo-sharing';
 import { Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library';
 import { File } from 'expo-file-system';
 import { showAppToast } from '../lib/appToast';
-import { getShlokaAt, getTranslationForLanguage } from '../lib/shloka';
+import { getTranslationForLanguage } from '../lib/shloka';
+import { GITA, getTextMeta, getTextVerseAt, isKnownText } from '../lib/texts';
 import { OpacitySlider } from '../components/OpacitySlider';
 import { NativeButtonLoader } from '../components/NativeButtonLoader';
 import { NativeSegmented } from '../components/NativeSegmented';
@@ -97,6 +98,8 @@ type ShareCardProps = {
   onBackgroundLoad?: () => void;
   onBackgroundError?: (error: unknown) => void;
   resolvedTextBoxBg: string;
+  /** Full reference line; when set it replaces the Gita chapter/verse line. */
+  reference?: string;
   chapter?: string;
   verse?: string;
   text?: string;
@@ -137,6 +140,7 @@ const ShareCard = memo(function ShareCard({
   onBackgroundLoad,
   onBackgroundError,
   resolvedTextBoxBg,
+  reference,
   chapter,
   verse,
   text,
@@ -253,7 +257,7 @@ const ShareCard = memo(function ShareCard({
             fontSize: s(10) * textFitScale,
             textAlign: textAlignment,
           }]}>
-            Bhagavad Gita - Chapter {chapter}, Verse {verse}
+            {reference ?? `Bhagavad Gita - Chapter ${chapter}, Verse ${verse}`}
           </Text>
         </View>
 
@@ -346,6 +350,7 @@ const BackgroundSwatch = memo(function BackgroundSwatch({
 export default function Share2() {
   const params = useLocalSearchParams<{
     id?: string | string[];
+    book?: string | string[];
     chapter?: string | string[];
     verse?: string | string[];
     text?: string | string[];
@@ -355,6 +360,8 @@ export default function Share2() {
   const isDarkMode = useKriya(s => s.isDarkMode);
   const isReady = useKriya(s => s.ready);
   const routeId = firstParam(params.id);
+  const routeBook = firstParam(params.book);
+  const book = isKnownText(routeBook) ? routeBook : GITA;
   const routeChapter = firstParam(params.chapter);
   const routeVerse = firstParam(params.verse);
   const routeText = firstParam(params.text);
@@ -414,12 +421,16 @@ export default function Share2() {
     if (!isReady || !Number.isInteger(index) || index < 0) return null;
 
     try {
-      return getShlokaAt(index);
+      return getTextVerseAt(book, index);
     } catch (error) {
       if (__DEV__) console.warn('[Share] Could not load shloka from local database:', error);
       return null;
     }
-  }, [isReady, routeId]);
+  }, [isReady, routeId, book]);
+  // Other texts carry their own reference (e.g. "Katha Upanishad - Adhyaya 1, Valli 2, Shloka 3").
+  const shareReference = book !== GITA && loadedShloka
+    ? `${getTextMeta(book).title} - ${loadedShloka.label}`
+    : undefined;
 
   // The database row is the source of truth. The route content values are
   // retained only so older/deep links that included them still render.
@@ -708,6 +719,7 @@ export default function Share2() {
               currentBackgroundSource={currentBackgroundSource}
               backgroundOpacity={backgroundOpacity}
               resolvedTextBoxBg={resolvedTextBoxBg}
+              reference={shareReference}
               chapter={shareChapter}
               verse={shareVerse}
               text={shareText}

@@ -1,5 +1,6 @@
 import { getDb } from './db';
 import { removeRemindersForTask } from './reminders';
+import { getLinkedText } from './progress';
 
 export type Task = {
   id: number;
@@ -120,8 +121,9 @@ export function setTaskCompleted(id: number, completed: boolean, shlokaIdWhenDon
   if (completed) {
     const now = Date.now();
     db.runSync(
-      'UPDATE tasks SET completed = 1, completed_at = ?, shloka_id = COALESCE(?, shloka_id) WHERE id = ?',
-      [now, shlokaIdWhenDone, id]
+      // text_slug: the completion counts toward the text linked right now.
+      'UPDATE tasks SET completed = 1, completed_at = ?, shloka_id = COALESCE(?, shloka_id), text_slug = ? WHERE id = ?',
+      [now, shlokaIdWhenDone, getLinkedText(), id]
     );
   } else {
     db.runSync(

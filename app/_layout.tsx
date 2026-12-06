@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SQLiteProvider } from 'expo-sqlite';
 import { ensureDatabasePresent } from '../lib/preloadDb';
+import { updateInstalledTexts } from '../lib/texts';
 import { setDbReady } from '../lib/dbReady';
 import { useKriya } from '../lib/store';
 import { setDb } from '../lib/db';
@@ -84,6 +85,11 @@ async function runMigrationsSafe(db: any) {
   }
   if (!has('description')) {
     db.execSync(`ALTER TABLE tasks ADD COLUMN description TEXT`);
+  }
+  // Text a task was completed for (the text linked to tasks at that moment).
+  // NULL = Bhagavad Gita, which covers every task completed before the library.
+  if (!has('text_slug')) {
+    db.execSync(`ALTER TABLE tasks ADD COLUMN text_slug TEXT`);
   }
 
   db.execSync(`CREATE INDEX IF NOT EXISTS idx_tasks_day_key ON tasks(day_key)`);
@@ -171,6 +177,14 @@ async function onInit(db: any) {
     setTimeout(() => {
       useKriya.getState().init();
     }, 0);
+
+    // Refresh downloaded library texts if a corrected version is on R2.
+    // Background, best-effort; never blocks startup.
+    setTimeout(() => {
+      updateInstalledTexts().then(updated => {
+        if (updated) useKriya.getState().bumpLibraryVersion();
+      });
+    }, 5000);
   } catch {
     // console.warn('DB migrate/init failed:', e);
     setDbReady(false);

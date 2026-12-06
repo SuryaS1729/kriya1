@@ -14,11 +14,12 @@ import {
   removeTask as dbRemoveTask,
   type Task,
 } from './tasks';
-import { getShlokaAt, getTotalShlokas } from './shloka';
+import { getTotalShlokas } from './shloka';
 import { rescheduleTaskReminders } from './reminders';
-import { currentShlokaIndex } from './progress';
+import { currentShlokaIndex, getLinkedText, migrateToPerTextCounts, setLinkedText as dbSetLinkedText, textIndex } from './progress';
 import { isDbReady } from './dbReady';
 import type { ShlokaRow } from './shloka';
+import { GITA, getTextTotal, getTextVerseAt, type TextSlug, type TextVerse } from './texts';
 
 // Configure notification handler - Updated to match official docs
 Notifications.setNotificationHandler({
@@ -39,6 +40,10 @@ function getDateKey(date: Date) {
 export interface Bookmark {
   id: number;
   shlokaIndex: number;
+  /** Text the verse belongs to; missing on bookmarks made before the library (= Gita). */
+  textSlug?: TextSlug;
+  /** "Adhyaya 1, Valli 2, Shloka 3"; missing on old Gita bookmarks. */
+  label?: string;
   chapter: number;
   verse: number;
   text: string;
@@ -66,8 +71,15 @@ interface KriyaState {
   toggleTask: (id: number) => void;
   removeTask: (id: number) => void;
 
-  // derived (index-based; no id)
-  currentShloka: () => { index: number; data: ShlokaRow | null };
+  // derived (index-based; no id) — the verse of the text linked to tasks
+  currentShloka: () => { slug: TextSlug; index: number; data: TextVerse | null };
+
+  // Text linked to tasks (DB is the source of truth; mirrored here so screens re-render)
+  linkedText: TextSlug;
+  setLinkedText: (slug: TextSlug) => void;
+  // Bumped when a library text is downloaded/updated so screens re-read it
+  libraryVersion: number;
+  bumpLibraryVersion: () => void;
 
   // history api
   todayKey: () => number;
@@ -80,9 +92,9 @@ interface KriyaState {
 
   // bookmarks
   bookmarks: Bookmark[];
-  addBookmark: (shlokaIndex: number, shlokaData: ShlokaRow) => void;
-  removeBookmark: (shlokaIndex: number) => void;
-  isBookmarked: (shlokaIndex: number) => boolean;
+  addBookmark: (shlokaIndex: number, shlokaData: ShlokaRow & { label?: string }, textSlug?: TextSlug) => void;
+  removeBookmark: (shlokaIndex: number, textSlug?: TextSlug) => void;
+  isBookmarked: (shlokaIndex: number, textSlug?: TextSlug) => boolean;
   getBookmarks: () => Bookmark[];
 
   // onboarding
@@ -217,6 +229,13 @@ export const useKriya = create<KriyaState>()(
       language: 'en',
       setLanguage: (language) => set({ language }),
       tasksToday: [],
+      linkedText: GITA,
+      libraryVersion: 0,
+      bumpLibraryVersion: () => set(state => ({ libraryVersion: state.libraryVersion + 1 })),
+      setLinkedText: (slug) => {
+        dbSetLinkedText(slug, getTextTotal);
+        set({ linkedText: getLinkedText() });
+      },
       isDarkMode: true,
       bookmarks: [],
       hasCompletedOnboarding: false,
@@ -248,10 +267,17 @@ export const useKriya = create<KriyaState>()(
         }
         try {
           const total = getTotalShlokas();
+          // One-time move to per-text completion counts (see lib/progress.ts).
+          // Must run before anything reads a text's position.
+          try {
+            migrateToPerTextCounts(getTextTotal);
+          } catch (e) {
+            console.warn('[Progress] per-text migration failed:', e);
+          }
           // Runs the one-time count-based migration early (see lib/progress.ts).
           if (total > 0) currentShlokaIndex(total);
 
-          set({ tasksToday: getTasksForDay(get().todayKey()) });
+          set({ tasksToday: getTasksForDay(get().todayKey()), linkedText: getLinkedText() });
           set({ ready: true });
         } catch (e) {
           // console.warn('Init failed:', e);
@@ -329,21 +355,23 @@ export const useKriya = create<KriyaState>()(
       currentShloka: () => {
         // Never query DB if not ready
         if (!isDbReady()) {
-          return {
-            index: 0,
-            data: null, // <- no placeholder with id
-          };
+          return { slug: GITA, index: 0, data: null };
         }
         try {
-          const total = getTotalShlokas();
-          if (total === 0) {
-            return { index: 0, data: null };
+          let slug = getLinkedText();
+          let total = getTextTotal(slug);
+          // A linked library text should always be in the DB; if it somehow
+          // isn't, show the Gita rather than an empty card (link unchanged).
+          if (total === 0 && slug !== GITA) {
+            slug = GITA;
+            total = getTextTotal(GITA);
           }
-          const idx = currentShlokaIndex(total);
-          return { index: idx, data: getShlokaAt(idx) };
+          if (total === 0) return { slug, index: 0, data: null };
+          const idx = textIndex(slug, total);
+          return { slug, index: idx, data: getTextVerseAt(slug, idx) };
         } catch (e) {
           // console.warn('currentShloka failed:', e);
-          return { index: 0, data: null };
+          return { slug: GITA, index: 0, data: null };
         }
       },
 
@@ -361,13 +389,14 @@ export const useKriya = create<KriyaState>()(
         set((state) => ({ isDarkMode: !state.isDarkMode }));
       },
 
-      addBookmark: (shlokaIndex, shlokaData) => {
-        const existing = get().bookmarks.find(b => b.shlokaIndex === shlokaIndex);
-        if (existing) return; // Already bookmarked
-        
+      addBookmark: (shlokaIndex, shlokaData, textSlug = GITA) => {
+        if (get().isBookmarked(shlokaIndex, textSlug)) return; // Already bookmarked
+
         const newBookmark: Bookmark = {
           id: Date.now(), // Simple ID generation
           shlokaIndex,
+          textSlug,
+          label: shlokaData.label,
           chapter: shlokaData.chapter_number,
           verse: shlokaData.verse_number,
           text: shlokaData.text,
@@ -380,12 +409,16 @@ export const useKriya = create<KriyaState>()(
         }));
       },
 
-      removeBookmark: (shlokaIndex) => {
-        set(state => ({ bookmarks: state.bookmarks.filter(b => b.shlokaIndex !== shlokaIndex) }));
+      removeBookmark: (shlokaIndex, textSlug = GITA) => {
+        set(state => ({
+          bookmarks: state.bookmarks.filter(
+            b => !(b.shlokaIndex === shlokaIndex && (b.textSlug ?? GITA) === textSlug)
+          ),
+        }));
       },
 
-      isBookmarked: (shlokaIndex) => {
-        return get().bookmarks.some(b => b.shlokaIndex === shlokaIndex);
+      isBookmarked: (shlokaIndex, textSlug = GITA) => {
+        return get().bookmarks.some(b => b.shlokaIndex === shlokaIndex && (b.textSlug ?? GITA) === textSlug);
       },
 
       getBookmarks: () => {

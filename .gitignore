@@ -48,3 +48,6 @@ app-example
 *.aab
 *.apk
 *.ipa
+
+# scraper cache (scripts/scrape_samskritam.py)
+scripts/.cache/

@@ -1,0 +1,18 @@
+{
+ "texts": [
+  {
+   "slug": "astavakragita",
+   "title": "Ashtavakra Gita",
+   "version": 2,
+   "file": "astavakragita.json",
+   "verses": 298
+  },
+  {
+   "slug": "kathopanisad",
+   "title": "Katha Upanishad",
+   "version": 2,
+   "file": "kathopanisad.json",
+   "verses": 120
+  }
+ ]
+}

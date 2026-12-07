@@ -2,6 +2,7 @@ fix startup screen animation
 fix the "add todays todo" in main screen
 widgets for ios and android
 voice dictations for all languages (can be done in backend)
+gyro effect in onboarding
 
 ## Start the Gita from any shloka (planned, discussed 2026-11-28)
 Let any user (new or existing) jump their progress to a chosen verse, e.g. 2.11 → 11.2, and continue from there.

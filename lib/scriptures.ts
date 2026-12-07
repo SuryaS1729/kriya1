@@ -34,7 +34,7 @@ export const SCRIPTURES: Scripture[] = [
     structure: '2 adhyayas · 6 vallis',
     description:
       'The boy Nachiketa waits three days at the door of Death. Granted three boons, he asks the one question Yama would rather not answer: what remains of us when we die?',
-    model: null,
+    model: require('../assets/models/katha.glb'),
   },
   {
     id: 'ashtavakra',

@@ -15,6 +15,7 @@ module.exports = function (api) {
           },
         },
       ],
+      'unplugin-typegpu/babel',
       // Worklets plugin is added automatically by babel-preset-expo.
     ],
   };

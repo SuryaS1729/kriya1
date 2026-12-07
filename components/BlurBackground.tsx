@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Canvas, BlurMask, Group } from "@shopify/react-native-skia";
+import { Canvas, BlurMask, Group } from "react-native-skia";
 import { Dimensions, StyleSheet } from "react-native";
 import BlurCircle from "./BlurCircle";
 

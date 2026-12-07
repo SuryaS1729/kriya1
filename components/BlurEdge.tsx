@@ -1,5 +1,5 @@
 import React from "react";
-import { Canvas, LinearGradient, Rect, vec } from "@shopify/react-native-skia";
+import { Canvas, LinearGradient, Rect, vec } from "react-native-skia";
 import { Dimensions, StyleProp, ViewStyle } from "react-native";
 
 const { width: WINDOW_WIDTH } = Dimensions.get('window');

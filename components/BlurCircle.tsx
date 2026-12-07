@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Circle } from "@shopify/react-native-skia";
+import { Circle } from "react-native-skia";
 import {
   Easing,
   interpolateColor,

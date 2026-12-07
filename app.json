@@ -214,6 +214,7 @@
       "expo-image",
       "expo-sharing",
       "expo-status-bar",
+      "react-native-webgpu",
       "@react-native-vector-icons/feather",
       "@react-native-vector-icons/material-icons",
       "@react-native-vector-icons/ant-design",

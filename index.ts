@@ -2,6 +2,10 @@
 // on web.
 import '@expo/metro-runtime';
 
+// Install native WebGPU (`navigator.gpu` and GPU* constants) before any scene
+// module loads. Safe no-op on web where the browser provides `navigator.gpu`.
+import 'react-native-webgpu';
+
 // Use expo-blob's native Blob implementation globally so `Response.blob()`
 // avoids the slow base64 copy through React Native's blob store.
 import { Blob } from 'expo-blob';

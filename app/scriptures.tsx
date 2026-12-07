@@ -11,7 +11,7 @@ import { router } from 'expo-router';
 import Feather from '@react-native-vector-icons/feather/static';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableScale } from 'pressto';
-import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { cubicBezier, Easing, FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useKriya } from '../lib/store';
@@ -25,7 +25,14 @@ import BlurBackground from '../components/BlurBackground';
 
 const MODELS = SCRIPTURES.map(s => s.model);
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const CSS_EASE_OUT = cubicBezier(0.23, 1, 0.32, 1);
+const CSS_EASE_IN_OUT = cubicBezier(0.77, 0, 0.175, 1);
 const HEADER_HEIGHT = 52;
+const DOT_SIZE = 6;
+const DOT_GAP = 10;
+const DOT_STEP = DOT_SIZE + DOT_GAP;
+const PILL_WIDTH = 14;
+const PILL_OFFSET = (PILL_WIDTH - DOT_SIZE) / 2;
 
 // The app's dark palette (see app/history.tsx).
 const C = {
@@ -46,6 +53,7 @@ export default function ScripturesScreen() {
   useKriya(s => s.libraryVersion); // re-render when a text is downloaded
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
 
   const [index, setIndex] = useState(() => {
     const i = SCRIPTURES.findIndex(s => s.slug === linkedText);
@@ -147,9 +155,7 @@ export default function ScripturesScreen() {
             <Feather name="arrow-left" size={24} color={C.text} />
           </PressableScale>
           <Text style={styles.headerTitle}>Scriptures</Text>
-          <Text style={[styles.headerSide, styles.counter]}>
-            {String(index + 1).padStart(2, '0')} / {String(SCRIPTURES.length).padStart(2, '0')}
-          </Text>
+          <View style={styles.headerSide} />
         </View>
 
         {/* 3D stage */}
@@ -197,9 +203,36 @@ export default function ScripturesScreen() {
 
         {/* Dots */}
         <View style={styles.dots}>
-          {SCRIPTURES.map((s, i) => (
-            <View key={s.id} style={[styles.dot, i === index && styles.dotActive]} />
-          ))}
+          <View style={styles.dotsTrack}>
+            {SCRIPTURES.map((s, i) => (
+              <Animated.View
+                key={s.id}
+                style={[
+                  styles.dot,
+                  reducedMotion && i === index && styles.dotReducedActive,
+                  reducedMotion && {
+                    transitionProperty: 'backgroundColor',
+                    transitionDuration: 150,
+                    transitionTimingFunction: CSS_EASE_OUT,
+                  },
+                ]}
+              />
+            ))}
+            {!reducedMotion && (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.dotPill,
+                  {
+                    transform: [{ translateX: index * DOT_STEP - PILL_OFFSET }],
+                    transitionProperty: 'transform',
+                    transitionDuration: 220,
+                    transitionTimingFunction: CSS_EASE_IN_OUT,
+                  },
+                ]}
+              />
+            )}
+          </View>
         </View>
 
         {/* Controls */}
@@ -324,7 +357,6 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 64 },
   headerTitle: { color: C.text, fontSize: 18, fontWeight: '600' },
-  counter: { color: C.muted, fontFamily: 'Space Mono', fontSize: 11, textAlign: 'right' },
 
   placeholder: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   placeholderGlyph: { color: C.gold, fontSize: 120, opacity: 0.85 },
@@ -349,9 +381,19 @@ const styles = StyleSheet.create({
     maxWidth: 360,
   },
 
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingBottom: 14 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#94a3b855' },
-  dotActive: { width: 18, backgroundColor: C.accent },
+  dots: { alignItems: 'center', paddingBottom: 24 },
+  dotsTrack: { flexDirection: 'row', alignItems: 'center', gap: DOT_GAP },
+  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2, backgroundColor: '#94a3b855' },
+  dotPill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: PILL_WIDTH,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
+    backgroundColor: C.accent,
+  },
+  dotReducedActive: { backgroundColor: C.accent },
 
   controls: {
     flexDirection: 'row',

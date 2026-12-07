@@ -73,7 +73,7 @@ export default function ScripturesScreen() {
         type: 'success',
         text1: `Tasks now unlock ${getTextMeta(s.slug).title}`,
         duration: 2200,
-        position: 'bottom',
+        position: 'top',
       });
     } catch (err) {
       console.warn('[Scriptures] Link failed:', err);
@@ -283,18 +283,28 @@ function PrimaryButton({
       accessibilityRole="button"
       accessibilityLabel={`Link ${scripture.title} to tasks`}
     >
+      {/* Deep slate-blue (the app's History/Read gradient, lifted), a soft
+          sheen on the top half and a hairline light edge */}
       <LinearGradient
-        colors={['#3a5aa8', C.selected]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.primary}
+        colors={['#3d5a94', '#2a4274', '#1f3358']}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={[styles.primary, styles.primaryCta]}
       >
+        <LinearGradient
+          colors={['rgba(255, 255, 255, 0.14)', 'rgba(255, 255, 255, 0)']}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
         {busy ? (
           <ActivityIndicator size="small" color={C.text} />
         ) : (
           <>
-            <Feather name="link" size={15} color={C.text} />
-            <Text style={[styles.primaryText, { color: C.text }]}>Link to tasks</Text>
+            <Feather name="link" size={15} color="#c7d4f2" />
+            <Text style={[styles.primaryText, { color: '#f1f5fd' }]}>Link to tasks</Text>
           </>
         )}
       </LinearGradient>
@@ -370,6 +380,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+  },
+  primaryCta: {
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(199, 212, 242, 0.45)',
   },
   primaryOutline: { borderWidth: 1, borderColor: '#8ba5e166', backgroundColor: '#2b438240' },
   primaryMuted: { borderColor: C.border, backgroundColor: C.surface },

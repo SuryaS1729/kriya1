@@ -2,6 +2,7 @@ import { memo, useEffect, useState, useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, Modal, Platform, Linking, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useKriya } from '../lib/store';
 import { SCRIPTURES } from '../lib/scriptures';
+import { OmMark } from '../components/OmMark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Feather from "@react-native-vector-icons/feather/static";
@@ -75,9 +76,11 @@ function ExploreScriptures() {
         style={StyleSheet.absoluteFill}
       />
       {/* Faint gold watermark: a hint of the gold models inside */}
-      <Text style={[styles.exploreGlyph, !isDarkMode && styles.lightExploreGlyph]} pointerEvents="none">
-        ॐ
-      </Text>
+      <OmMark
+        size={150}
+        color={isDarkMode ? '#d9b25f' : '#9a6f1f'}
+        style={[styles.exploreGlyph, !isDarkMode && styles.lightExploreGlyph]}
+      />
 
       <Text style={[styles.exploreEyebrow, { color: accent }]}>
         {SCRIPTURES.length} SCRIPTURES
@@ -1198,15 +1201,12 @@ const styles = StyleSheet.create({
   },
   exploreGlyph: {
     position: 'absolute',
-    right: -6,
-    bottom: -34,
-    fontSize: 130,
-    color: '#d9b25f',
-    opacity: 0.13,
+    right: -14,
+    bottom: -26,
+    opacity: 0.16,
   },
   lightExploreGlyph: {
-    color: '#9a6f1f',
-    opacity: 0.1,
+    opacity: 0.12,
   },
   exploreEyebrow: {
     fontFamily: 'Space Mono',

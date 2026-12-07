@@ -52,6 +52,7 @@ export default function ScripturesScreen() {
     return i < 0 ? 0 : i;
   });
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const current = SCRIPTURES[index];
   const isLinked = current.slug != null && current.slug === linkedText;
 
@@ -80,6 +81,19 @@ export default function ScripturesScreen() {
       showAppToast({ type: 'error', text1: "Couldn't switch text", duration: 2500, position: 'bottom' });
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Open the text in the reader (downloading it first if needed).
+  const read = async (s: Scripture) => {
+    if (!s.slug || opening) return;
+    buttonPressHaptic();
+    setOpening(true);
+    try {
+      if (!(await ensureTextReady(s.slug))) return;
+      router.push({ pathname: '/read', params: { book: s.slug } });
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -117,7 +131,7 @@ export default function ScripturesScreen() {
           </RadialGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#glow)" />
-        <Ellipse cx="50%" cy={insets.top + HEADER_HEIGHT + stageHeight * 0.84} rx="34%" ry="18" fill="url(#pool)" />
+        <Ellipse cx="50%" cy={insets.top + HEADER_HEIGHT + stageHeight * 0.9} rx="34%" ry="18" fill="url(#pool)" />
       </Svg>
 
       <SafeAreaView style={styles.safe}>
@@ -161,7 +175,6 @@ export default function ScripturesScreen() {
               entering={FadeInDown.duration(460).delay(160).easing(EASE_OUT).withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] })}
               style={styles.infoInner}
             >
-              <Text style={styles.dialogue}>{current.dialogue.toUpperCase()}</Text>
               <Text style={styles.title}>{current.title}</Text>
 
               <View style={styles.metaRow}>
@@ -206,6 +219,21 @@ export default function ScripturesScreen() {
             busy={busy}
             onPress={() => { void link(current); }}
           />
+
+          {current.slug != null && !current.comingSoon && (
+            <PressableScale
+              onPress={() => { void read(current); }}
+              style={[styles.arrow, styles.readButton]}
+              accessibilityRole="button"
+              accessibilityLabel={`Read ${current.title}`}
+            >
+              {opening ? (
+                <ActivityIndicator size="small" color={C.accent} />
+              ) : (
+                <Feather name="book-open" size={20} color={C.accent} />
+              )}
+            </PressableScale>
+          )}
 
           <PressableScale
             onPress={() => step(1)}
@@ -293,11 +321,10 @@ const styles = StyleSheet.create({
 
   info: { flex: 1, paddingHorizontal: 32, justifyContent: 'center' },
   infoInner: { alignItems: 'center' },
-  dialogue: { color: C.accent, fontFamily: 'Space Mono', fontSize: 11, letterSpacing: 2.5 },
   // Full column width: in a centered (shrink-to-fit) parent, Android measures
   // custom-font text too narrow, wraps the last word and clips the new line.
-  title: { color: C.text, fontFamily: 'Alegreya', fontSize: 34, lineHeight: 42, marginTop: 6, textAlign: 'center', alignSelf: 'stretch' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  title: { color: C.text, fontFamily: 'Cedarville Cursive', fontSize: 34, lineHeight: 64, textAlign: 'center', alignSelf: 'stretch' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 0 },
   rule: { width: 24, height: StyleSheet.hairlineWidth, backgroundColor: C.border },
   meta: { color: C.muted, fontFamily: 'Space Mono', fontSize: 11 },
   metaDot: { color: C.muted, fontSize: 11 },
@@ -333,6 +360,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  readButton: { borderColor: '#8ba5e166', backgroundColor: '#2b438240' },
   primaryWrap: { flex: 1 },
   primary: {
     flex: 1,

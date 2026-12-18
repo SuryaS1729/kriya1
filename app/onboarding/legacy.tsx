@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, StyleSheet, StatusBar, Platform, Image as RNImage } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -155,18 +155,37 @@ export default function Onboarding() {
     setPhase('onboarding');
   }, []);
 
+  const contemplationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const contemplationStartedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      contemplationTimersRef.current.forEach(clearTimeout);
+      contemplationTimersRef.current = [];
+    };
+  }, []);
+
   const finishOnboarding = useCallback(() => {
     setPhase('loading');
     setDucked(false);
+  }, [setDucked]);
 
-    // Keep the ambient track through the Partha-Sarathi screen; fade it out
-    // only as we hand off to the main app.
-    setTimeout(fadeOut, Math.max(0, CONTEMPLATION_DELAY - AUDIO_FADE_OUT_DURATION));
-    setTimeout(() => {
+  // Starts the contemplation countdown only after the user swipes up and the
+  // suspended gold dust coalesces into "Partha-Sarathi".
+  const handleImageFormed = useCallback(() => {
+    if (contemplationStartedRef.current) return;
+    contemplationStartedRef.current = true;
+
+    const fadeTimer = setTimeout(
+      fadeOut,
+      Math.max(0, CONTEMPLATION_DELAY - AUDIO_FADE_OUT_DURATION),
+    );
+    const doneTimer = setTimeout(() => {
       completeOnboarding();
       router.replace('/');
     }, CONTEMPLATION_DELAY);
-  }, [fadeOut, setDucked, completeOnboarding]);
+    contemplationTimersRef.current = [fadeTimer, doneTimer];
+  }, [fadeOut, completeOnboarding]);
 
   // Duck the ambient bed while the voice demo (which has real audio) plays.
   const handleActivePageChange = useCallback(
@@ -257,6 +276,7 @@ export default function Onboarding() {
             theme={theme}
             preloadedPicture={gitaPicture}
             preloadFailed={gitaPictureFailed}
+            onImageFormed={handleImageFormed}
           />
         )}
       </SafeAreaView>

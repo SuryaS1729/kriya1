@@ -1,15 +1,22 @@
-// Native WebGPU stage for the "Partha-Sarathi" gold-dust particle reveal.
+// Native WebGPU stage for the interactive "Partha-Sarathi" gold-dust reveal.
 // Mirrors ScriptureStage.tsx: runs on the JS thread (`on: 'js'`) with
 // transparent premultiplied compositing over Kriya's BlurBackground.
 import type * as images from '@typegpu/kit/images';
 import { useScene } from '@typegpu/kit/native/react';
-import React, { useEffect } from 'react';
+import React, { useEffect, type RefObject } from 'react';
 import { StyleSheet } from 'react-native';
 import { Canvas } from 'react-native-webgpu';
 import {
   createParticleRevealScene,
   type ParticleRevealRect,
 } from './particleRevealScene';
+
+export interface ParticleRevealController {
+  beginDrag(): void;
+  updateDrag(targetProgress: number): void;
+  endDrag(releaseVelocity: number, shouldCommit: boolean): void;
+  commit(): void;
+}
 
 export type ParticleRevealStageProps = {
   picture: images.Picture;
@@ -19,8 +26,9 @@ export type ParticleRevealStageProps = {
   topHalfHeight: number;
   borderRadius?: number;
   finalOpacity?: number;
-  durationMs?: number;
   isDarkMode: boolean;
+  controllerRef?: RefObject<ParticleRevealController | null>;
+  onFormed?: () => void;
   onError?: () => void;
 };
 
@@ -32,8 +40,9 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
   topHalfHeight,
   borderRadius = 12,
   finalOpacity = 0.9,
-  durationMs = 3600,
   isDarkMode,
+  controllerRef,
+  onFormed,
   onError,
 }: ParticleRevealStageProps) {
   const { canvas, scene, error } = useScene(
@@ -46,8 +55,8 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
       topHalfHeight,
       borderRadius,
       finalOpacity,
-      durationMs,
       isDarkMode,
+      onFormed,
     },
     {
       on: 'js',
@@ -65,6 +74,26 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
   }, [error, onError]);
 
   const send = scene?.send;
+
+  useEffect(() => {
+    if (!controllerRef) return;
+    if (!send) {
+      controllerRef.current = null;
+      return;
+    }
+    controllerRef.current = {
+      beginDrag: () => send(({ scene: stage }) => stage.beginDrag()),
+      updateDrag: (targetProgress) =>
+        send(({ scene: stage }) => stage.updateDrag(targetProgress)),
+      endDrag: (releaseVelocity, shouldCommit) =>
+        send(({ scene: stage }) => stage.endDrag(releaseVelocity, shouldCommit)),
+      commit: () => send(({ scene: stage }) => stage.commit()),
+    };
+    return () => {
+      controllerRef.current = null;
+    };
+  }, [controllerRef, send]);
+
   const { x, y, width, height } = targetRect;
 
   useEffect(() => {

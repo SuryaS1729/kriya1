@@ -1,7 +1,12 @@
-// 100% GPU-driven gold-dust particle reveal for "Partha-Sarathi", built on
-// TypeGPU + @typegpu/kit. Runs ~7,600 fine gold dust grains + 520 analytic
-// 4-point star sparkles in a single WebGPU render pass with zero per-particle
-// CPU work (only a 16-byte frame uniform written each frame).
+// 100% GPU-driven interactive gold-dust particle reveal for "Partha-Sarathi",
+// built on TypeGPU + @typegpu/kit.
+//
+// Starts suspended in continuous motion across the top half of the screen:
+// dragging up pulls ~7,600 ultra-fine gold dust grains + 520 analytic 4-point
+// star sparkles inward along swirling Bézier arcs. Releasing below the hybrid
+// distance+velocity threshold springs them back into suspension; crossing it
+// hands off release velocity into a critically-damped crystallization into
+// the crisp painting, then invokes `onFormed`.
 import type { Frame } from '@typegpu/kit/frames';
 import * as images from '@typegpu/kit/images';
 import * as pipelines from '@typegpu/kit/pipelines';
@@ -14,6 +19,17 @@ const GRID_ROWS = 68;
 const DUST_COUNT = GRID_COLS * GRID_ROWS; // 7,616 ultra-fine grains
 const SPARKLE_COUNT = 520;
 const TWO_PI = 6.2831853;
+
+// Spring tuning for gesture handoffs (100% inside the WebGPU frame loop):
+// - Return spring: gentle ~500ms settle back into suspension (zeta ≈ 0.82).
+// - Commit spring: critically damped (zeta = 1.0, zero overshoot) so even a
+//   brisk flick sweeps into full crystallization gracefully over ~1.5–2.0s.
+const RETURN_OMEGA = 8.8;
+const RETURN_ZETA = 0.82;
+const COMMIT_OMEGA = 2.65;
+const FORMED_NOTIFY_PROGRESS = 0.88;
+const SHEEN_DELAY_SEC = 0.18;
+const SHEEN_DURATION_SEC = 1.95;
 
 // Unit quad corners in [-1, 1]^2 (two CCW triangles).
 const QUAD_CORNERS = tgpu.const(d.arrayOf(d.vec2f, 6), [
@@ -43,8 +59,10 @@ const LayoutUniform = d.struct({
 });
 
 const FrameUniform = d.struct({
-  // (t in 0..1, imageOpacity, dustOpacity, sparkleOpacity)
+  // (progress in -0.15..1.0, imageOpacity, dustOpacity, sparkleOpacity)
   state: d.vec4f,
+  // (elapsedSec continuous clock, sheenProgress in 0..1, 0, 0)
+  clock: d.vec4f,
 });
 
 const sharedLayout = tgpu.bindGroupLayout({
@@ -100,15 +118,52 @@ const paintingFragment = tgpu.fragmentFn({
   'use gpu';
   const size = sharedLayout.$.layout.fitSize;
   const radius = sharedLayout.$.layout.params.y;
+  const isDark = sharedLayout.$.layout.params.w;
   const imageOpacity = sharedLayout.$.frame.state.y;
+  const sheenT = sharedLayout.$.frame.clock.y;
   const tex = std.textureSample(sharedLayout.$.painting, sharedLayout.$.smp, uv);
+
+  let rgb = d.vec3f(tex.x, tex.y, tex.z);
+
+  // Pristine diagonal light sheen sweeping once across the painting after formation.
+  if (sheenT > 0.0 && sheenT < 1.0) {
+    // Smooth ease-in-out glide across the diagonal (top-left -> bottom-right).
+    const eased = sheenT * sheenT * (3.0 - 2.0 * sheenT);
+    const sweepCenter = std.mix(-0.32, 1.38, eased);
+    const diag = uv.x * 0.78 + uv.y * 0.28;
+    const delta = diag - sweepCenter;
+
+    // Slender warm-ivory veil + crisp razor-thin specular highlight ridge.
+    const broad = std.exp(-(delta * delta) / 0.0065) * 0.14;
+    const ridgeDelta = delta - 0.015;
+    const ridge = std.exp(-(ridgeDelta * ridgeDelta) / 0.00075) * 0.34;
+
+    // Fade gently at entry & exit so the beam never pops.
+    const envelope =
+      std.smoothstep(0.0, 0.14, sheenT) * std.smoothstep(1.0, 0.82, sheenT);
+
+    // Preserve deep shadow richness while making midtones & gold highlights gleam.
+    const luma = 0.2126 * rgb.x + 0.7152 * rgb.y + 0.0722 * rgb.z;
+    const sheenStrength = (broad + ridge) * envelope * (0.62 + 0.58 * luma);
+    const sheenTint = std.mix(
+      d.vec3f(1.0, 0.99, 0.95),
+      d.vec3f(1.0, 0.96, 0.86),
+      isDark,
+    );
+    const boost = std.mix(1.15, 1.0, isDark);
+
+    rgb = std.min(
+      d.vec3f(1.0, 1.0, 1.0),
+      std.add(rgb, std.mul(sheenTint, sheenStrength * boost)),
+    );
+  }
 
   const localPx = std.sub(std.mul(uv, size), std.mul(size, 0.5));
   const dist = sdRoundedBox(localPx, std.mul(size, 0.5), radius);
   const edgeMask = std.smoothstep(0.75, -0.75, dist);
   const alpha = tex.w * edgeMask * imageOpacity;
 
-  return d.vec4f(tex.x * alpha, tex.y * alpha, tex.z * alpha, alpha);
+  return d.vec4f(rgb.x * alpha, rgb.y * alpha, rgb.z * alpha, alpha);
 });
 
 // ─── Pipeline 2: 7,616 Ultra-Fine Gold Dust Grains ───────────────────
@@ -131,12 +186,14 @@ const dustVertex = tgpu.vertexFn({
   const canvasSize = sharedLayout.$.layout.canvasSize;
   const fitOrigin = sharedLayout.$.layout.fitOrigin;
   const fitSize = sharedLayout.$.layout.fitSize;
-  const topHalfHeight = sharedLayout.$.layout.params.x;
   const borderRadius = sharedLayout.$.layout.params.y;
   const isDark = sharedLayout.$.layout.params.w;
 
-  const t = sharedLayout.$.frame.state.x;
+  const rawT = sharedLayout.$.frame.state.x;
+  const t = std.clamp(rawT, 0.0, 1.0);
+  const pullBack = std.max(0.0, -rawT);
   const dustOpacity = sharedLayout.$.frame.state.z;
+  const timeSec = sharedLayout.$.frame.clock.x;
 
   // Deterministic per-grain randomness on the GPU.
   randf.seed2(d.vec2f(colF * 1.13 + 3.7, rowF * 1.71 + 11.3));
@@ -179,7 +236,7 @@ const dustVertex = tgpu.vertexFn({
     };
   }
 
-  // Sample exact painting pixel directly on the GPU!
+  // Sample exact painting pixel directly on the GPU.
   const texSample = std.textureSampleLevel(
     sharedLayout.$.painting,
     sharedLayout.$.smp,
@@ -187,19 +244,35 @@ const dustVertex = tgpu.vertexFn({
     0,
   );
 
-  // Scatter suspended starting positions across the entire top half of the screen.
-  const scatterMaxY = std.max(topHalfHeight, fitOrigin.y + fitSize.y + 24.0);
+  // Scatter suspended starting positions:
+  // - 0%..50%: lush, even gold dust + painting halo (exact earlier top-half density)
+  // - 50%..70%: continuous spillover tail (triangular PDF: matches top-half density
+  //   at 50% with zero seam, thins steadily to 0% density at 70%).
+  const halfY = canvasSize.y * 0.50;
+  const spillEndY = canvasSize.y * 0.70;
   let sx = d.f32(0);
   let sy = d.f32(0);
-  if (rMode < 0.76) {
+  if (rMode < 0.62) {
     sx = -8.0 + rStartA * (canvasSize.x + 16.0);
-    sy = 6.0 + std.pow(rStartB, 0.9) * (scatterMaxY - 6.0);
-  } else {
+    sy = 6.0 + std.pow(rStartB, 0.92) * (halfY - 6.0);
+  } else if (rMode < 0.84) {
     const ang = rStartA * TWO_PI;
-    const spread = (0.28 + rStartB * 0.98) * std.max(fitSize.x * 0.55, topHalfHeight * 0.48);
+    const spread = (0.28 + rStartB * 0.95) * std.max(fitSize.x * 0.55, halfY * 0.86);
     sx = std.clamp(center.x + std.cos(ang) * spread, -12.0, canvasSize.x + 12.0);
-    sy = std.clamp(center.y + std.sin(ang) * spread * 0.75 - 24.0, 6.0, scatterMaxY);
+    sy = std.clamp(center.y + std.sin(ang) * spread * 0.74 - 20.0, 6.0, halfY + canvasSize.y * 0.05);
+  } else {
+    const spillU = 1.0 - std.sqrt(std.max(0.0, 1.0 - rStartB));
+    sx = -8.0 + rStartA * (canvasSize.x + 16.0);
+    sy = halfY + spillU * (spillEndY - halfY);
   }
+
+  // Pulling slightly downward softly breathes the suspended cloud outward.
+  const outX = sx - center.x;
+  const outY = sy - center.y;
+  const outLen = std.max(std.sqrt(outX * outX + outY * outY), 1.0);
+  const expandPx = pullBack * 54.0 * (0.45 + rDepth * 0.85);
+  sx = sx + (outX / outLen) * expandPx;
+  sy = sy + (outY / outLen) * expandPx + pullBack * 18.0;
 
   // Gentle inward swirl quadratic Bézier control point.
   const vx = tx - sx;
@@ -214,10 +287,11 @@ const dustVertex = tgpu.vertexFn({
   const cy = (sy + ty) * 0.5 + ny * arcOffset - (8.0 + rArcLift * 20.0);
 
   // Center-first radial emergence + organic stagger.
+  // Begins responding immediately at t > 0 so the user feels 1:1 pull from the first pixel.
   const maxCenterDist = std.max(std.length(halfFit), 1.0);
   const rNorm = std.length(relTarget) / maxCenterDist;
-  const delay = 0.03 + rNorm * 0.17 + rDelay * 0.14;
-  const span = 0.44 + rSpan * 0.14;
+  const delay = rNorm * 0.16 + rDelay * 0.14;
+  const span = 0.48 + rSpan * 0.14;
   const u = std.clamp((t - delay) / span, 0.0, 1.0);
 
   // Smooth liftoff out of suspension + long silky deceleration into exact pixel.
@@ -225,19 +299,19 @@ const dustVertex = tgpu.vertexFn({
   const p = g * g * (3.0 - 2.0 * g);
   const inv = 1.0 - p;
 
-  // Weightless floating drift while suspended, damping smoothly to 0 on arrival.
+  // Continuous weightless drift driven by `timeSec`, damping smoothly to 0 on arrival.
   const phase = rPhase * TWO_PI;
-  const driftAmp = 4.0 + rDrift * 9.5;
+  const driftAmp = 4.5 + rDrift * 9.5;
   const driftScale = inv * inv;
-  const driftAngle = phase + t * 5.4;
+  const driftAngle = phase + timeSec * 0.75;
   const startX = sx + std.sin(driftAngle) * driftAmp * driftScale;
   const startY = sy + std.cos(driftAngle * 0.83) * driftAmp * 0.72 * driftScale;
 
   const px = inv * inv * startX + 2.0 * inv * p * cx + p * p * tx;
   const py = inv * inv * startY + 2.0 * inv * p * cy + p * p * ty;
 
-  // Sharp micro-twinkle glint while suspended in air.
-  const tw = std.max(0.0, std.sin(phase * 1.9 + t * (14.0 + rFreq * 16.0)));
+  // Continuous twinkling micro-glints while suspended & swirling.
+  const tw = std.max(0.0, std.sin(phase * 1.9 + timeSec * (2.6 + rFreq * 3.4)));
   const tw2 = tw * tw;
   const glint = tw2 * tw2;
 
@@ -247,11 +321,11 @@ const dustVertex = tgpu.vertexFn({
   const p3 = p * p * p;
   const radius = (startR + (targetR - startR) * p3) * (1.0 + 0.55 * glint * inv);
 
-  // Dynamic GPU color alchemy: gleaming gold dust while suspended -> true painting pigment on arrival!
-  const darkGoldA = d.vec3f(1.0, 0.94, 0.72); // champagne gold
-  const darkGoldB = d.vec3f(0.95, 0.75, 0.30); // rich temple gold
-  const lightGoldA = d.vec3f(0.94, 0.73, 0.22); // sunlit gold
-  const lightGoldB = d.vec3f(0.76, 0.52, 0.14); // antique burnished gold
+  // Dynamic GPU color alchemy: gleaming gold dust while suspended -> true painting pigment on arrival.
+  const darkGoldA = d.vec3f(1.0, 0.94, 0.72);
+  const darkGoldB = d.vec3f(0.95, 0.75, 0.30);
+  const lightGoldA = d.vec3f(0.94, 0.73, 0.22);
+  const lightGoldB = d.vec3f(0.76, 0.52, 0.14);
   const goldDark = std.mix(darkGoldB, darkGoldA, rGoldTone);
   const goldLight = std.mix(lightGoldB, lightGoldA, rGoldTone);
   const goldTint = std.mix(goldLight, goldDark, isDark);
@@ -260,10 +334,8 @@ const dustVertex = tgpu.vertexFn({
   const goldInFlight = std.mul(goldTint, 0.72 + luma * 0.45);
   const paintColor = d.vec3f(texSample.x, texSample.y, texSample.z);
 
-  // Mostly gold dust while suspended; morphs seamlessly into painting colors as grains land.
   const goldWeight = std.mix(0.88, 0.08, p * p);
   let finalColor = std.mix(paintColor, goldInFlight, goldWeight);
-  // Subtle incandescent glint flash while floating.
   const flashColor = std.mix(d.vec3f(1.0, 0.88, 0.45), d.vec3f(1.0, 0.98, 0.88), isDark);
   finalColor = std.mix(finalColor, flashColor, glint * 0.65 * inv);
 
@@ -271,7 +343,8 @@ const dustVertex = tgpu.vertexFn({
   const worldPos = d.vec2f(px + corner.x * radius, py + corner.y * radius);
   const ndc = toNdc(worldPos, canvasSize);
 
-  const grainAlpha = dustOpacity * texSample.w * (0.78 + 0.22 * glint * inv);
+  const lowerFade = 1.0 - std.smoothstep(halfY + canvasSize.y * 0.02, spillEndY, sy) * 0.9 * inv;
+  const grainAlpha = dustOpacity * texSample.w * (0.78 + 0.22 * glint * inv) * lowerFade;
 
   return {
     pos: d.vec4f(ndc.x, ndc.y, 0.0, 1.0),
@@ -291,7 +364,6 @@ const dustFragment = tgpu.fragmentFn({
     return d.vec4f(0.0, 0.0, 0.0, 0.0);
   }
   const inv = 1.0 - dist;
-  // Bright pinpoint core with a silky feathered gold-dust edge.
   const profile = std.min(1.0, inv * inv * (2.5 - 1.5 * inv));
   const outA = alpha * profile;
   return d.vec4f(color.x * outA, color.y * outA, color.z * outA, outA);
@@ -312,11 +384,13 @@ const sparkleVertex = tgpu.vertexFn({
   const canvasSize = sharedLayout.$.layout.canvasSize;
   const fitOrigin = sharedLayout.$.layout.fitOrigin;
   const fitSize = sharedLayout.$.layout.fitSize;
-  const topHalfHeight = sharedLayout.$.layout.params.x;
   const isDark = sharedLayout.$.layout.params.w;
 
-  const t = sharedLayout.$.frame.state.x;
+  const rawT = sharedLayout.$.frame.state.x;
+  const t = std.clamp(rawT, 0.0, 1.0);
+  const pullBack = std.max(0.0, -rawT);
   const sparkleOpacity = sharedLayout.$.frame.state.w;
+  const timeSec = sharedLayout.$.frame.clock.x;
 
   randf.seed2(d.vec2f(idxF * 2.17 + 19.3, idxF * 0.73 + 83.1));
   const rU = randf.sample();
@@ -348,10 +422,26 @@ const sparkleVertex = tgpu.vertexFn({
 
   const halfFit = std.mul(fitSize, 0.5);
   const center = std.add(fitOrigin, halfFit);
-  const scatterMaxY = std.max(topHalfHeight, fitOrigin.y + fitSize.y + 24.0);
+  const halfY = canvasSize.y * 0.50;
+  const spillEndY = canvasSize.y * 0.70;
 
-  const sx = -6.0 + rStartX * (canvasSize.x + 12.0);
-  const sy = 6.0 + std.pow(rStartY, 0.85) * (scatterMaxY - 6.0);
+  let sx = -6.0 + rStartX * (canvasSize.x + 12.0);
+  let sy = d.f32(0);
+  if (rStartY < 0.84) {
+    const topR = rStartY / 0.84;
+    sy = 6.0 + std.pow(topR, 0.88) * (halfY - 6.0);
+  } else {
+    const spillR = (rStartY - 0.84) / 0.16;
+    const spillU = 1.0 - std.sqrt(std.max(0.0, 1.0 - spillR));
+    sy = halfY + spillU * (spillEndY - halfY);
+  }
+
+  const outX = sx - center.x;
+  const outY = sy - center.y;
+  const outLen = std.max(std.sqrt(outX * outX + outY * outY), 1.0);
+  const expandPx = pullBack * 64.0 * (0.5 + rSize * 0.7);
+  sx = sx + (outX / outLen) * expandPx;
+  sy = sy + (outY / outLen) * expandPx + pullBack * 20.0;
 
   const vx = tx - sx;
   const vy = ty - sy;
@@ -366,8 +456,8 @@ const sparkleVertex = tgpu.vertexFn({
 
   const maxCenterDist = std.max(std.length(halfFit), 1.0);
   const rNorm = std.length(d.vec2f(tx - center.x, ty - center.y)) / maxCenterDist;
-  const delay = 0.02 + rNorm * 0.18 + rDelay * 0.16;
-  const span = 0.46 + rSpan * 0.16;
+  const delay = rNorm * 0.16 + rDelay * 0.15;
+  const span = 0.48 + rSpan * 0.16;
   const u = std.clamp((t - delay) / span, 0.0, 1.0);
 
   const g = u * (1.55 - 0.55 * u);
@@ -377,24 +467,23 @@ const sparkleVertex = tgpu.vertexFn({
   const phase = rPhase * TWO_PI;
   const driftAmp = 6.0 + rDrift * 11.0;
   const driftScale = inv * inv;
-  const driftAngle = phase + t * 6.2;
+  const driftAngle = phase + timeSec * 0.9;
   const startX = sx + std.sin(driftAngle) * driftAmp * driftScale;
   const startY = sy + std.cos(driftAngle * 0.79) * driftAmp * 0.75 * driftScale;
 
   const px = inv * inv * startX + 2.0 * inv * p * cx + p * p * tx;
   const py = inv * inv * startY + 2.0 * inv * p * cy + p * p * ty;
 
-  // Staccato s^6 specular flash so sparkles genuinely glitter like gold dust in light.
-  const freq = 15.0 + rFreq * 22.0;
-  const s = std.max(0.0, std.sin(phase + t * freq));
+  // Continuous staccato s^6 specular flash while suspended & swirling.
+  const freq = 2.8 + rFreq * 4.2;
+  const s = std.max(0.0, std.sin(phase + timeSec * freq));
   const s2 = s * s;
   const flash = s2 * s2 * s2;
 
   const baseR = 1.2 + rSize * 2.1;
   const radius = baseR * (0.35 + 2.6 * flash);
 
-  // Gentle star rotation around its center.
-  const rot = phase + t * 1.45;
+  const rot = phase + timeSec * 0.45;
   const cosR = std.cos(rot);
   const sinR = std.sin(rot);
   const corner = QUAD_CORNERS.$[vid];
@@ -406,7 +495,8 @@ const sparkleVertex = tgpu.vertexFn({
   const lightSpark = std.mix(d.vec3f(0.84, 0.58, 0.14), d.vec3f(1.0, 0.84, 0.34), rTone);
   const color = std.mix(lightSpark, darkSpark, isDark);
 
-  const sparkAlpha = sparkleOpacity * (0.32 + 0.68 * flash) * (0.65 + 0.35 * luma);
+  const lowerFade = 1.0 - std.smoothstep(halfY + canvasSize.y * 0.02, spillEndY, sy) * 0.9 * inv;
+  const sparkAlpha = sparkleOpacity * (0.32 + 0.68 * flash) * (0.65 + 0.35 * luma) * lowerFade;
 
   return {
     pos: d.vec4f(ndc.x, ndc.y, 0.0, 1.0),
@@ -463,9 +553,11 @@ export interface ParticleRevealSceneOptions {
   readonly topHalfHeight: number;
   readonly borderRadius: number;
   readonly finalOpacity: number;
-  readonly durationMs: number;
   readonly isDarkMode: boolean;
+  readonly onFormed?: () => void;
 }
+
+type RevealMode = 'suspended' | 'dragging' | 'returning' | 'committing' | 'formed';
 
 function computeContainRect(
   imgW: number,
@@ -491,7 +583,6 @@ export async function createParticleRevealScene(
   surface: targets.Surface,
   options: ParticleRevealSceneOptions,
 ) {
-  // Upload decoded painting as sRGB-passthrough rgba8unorm so screen colors match <Image> 1:1.
   const paintingTex = images.create(root, options.picture, {
     color: 'linear',
     mips: false,
@@ -518,6 +609,7 @@ export async function createParticleRevealScene(
 
   const frameUniform = root.createUniform(FrameUniform, {
     state: d.vec4f(0, 0, 0, 0),
+    clock: d.vec4f(0, 0, 0, 0),
   });
 
   const bindGroup = root.createBindGroup(sharedLayout, {
@@ -554,12 +646,47 @@ export async function createParticleRevealScene(
     },
   });
 
-  // Precompile all 3 lightweight pipelines before the first visible frame.
   await pipelines.compile([paintingPipeline, dustPipeline, sparklePipeline]);
 
-  const durationSec = Math.max(0.1, options.durationMs / 1000);
   const finalOpacity = options.finalOpacity;
-  let elapsed = 0;
+  let mode: RevealMode = 'suspended';
+  let progress = 0;
+  let velocity = 0;
+  let targetProgress = 0;
+  let elapsedSec = 0;
+  let notifiedFormed = false;
+  let sheenClock = -1; // < 0 until formation triggers the pristine sheen sweep
+
+  function beginDrag() {
+    if (mode === 'committing' || mode === 'formed') return;
+    mode = 'dragging';
+    targetProgress = progress;
+    velocity = 0;
+  }
+
+  function updateDrag(nextTarget: number) {
+    if (mode !== 'dragging') return;
+    targetProgress = nextTarget;
+  }
+
+  function endDrag(releaseVelocity: number, shouldCommit: boolean) {
+    if (mode !== 'dragging') return;
+    if (shouldCommit) {
+      mode = 'committing';
+      // Preserve finger flick energy while capping extreme fling speeds so the
+      // golden coalescence remains visible and unhurried.
+      velocity = Math.min(1.45, Math.max(0.28, releaseVelocity));
+    } else {
+      mode = 'returning';
+      velocity = Math.min(2.0, Math.max(-2.5, releaseVelocity));
+    }
+  }
+
+  function commit() {
+    if (mode === 'committing' || mode === 'formed') return;
+    mode = 'committing';
+    velocity = Math.max(0.35, velocity);
+  }
 
   function updateLayout(
     nextRect: ParticleRevealRect,
@@ -582,49 +709,105 @@ export async function createParticleRevealScene(
     });
   }
 
+  function stepSpring(dt: number, goal: number, omega: number, zeta: number) {
+    // 2-step semi-implicit Euler keeps spring integration rock-solid even at 30fps.
+    const subDt = dt * 0.5;
+    const k = omega * omega;
+    const c = 2 * zeta * omega;
+    for (let s = 0; s < 2; s++) {
+      const accel = k * (goal - progress) - c * velocity;
+      velocity += accel * subDt;
+      progress += velocity * subDt;
+    }
+  }
+
   function frame(f: Frame) {
     const dt = Math.min(f.dt, 1 / 20);
-    if (elapsed < durationSec) {
-      elapsed = Math.min(durationSec, elapsed + dt);
+    elapsedSec += dt;
+
+    if (mode === 'dragging') {
+      // Ultra-tight 35ms exponential follow eliminates touch jitter while staying glued to finger.
+      const follow = 1 - Math.exp(-28 * dt);
+      const next = progress + (targetProgress - progress) * follow;
+      velocity = dt > 0.0001 ? (next - progress) / dt : 0;
+      progress = next;
+    } else if (mode === 'returning') {
+      stepSpring(dt, 0, RETURN_OMEGA, RETURN_ZETA);
+      if (Math.abs(progress) < 0.001 && Math.abs(velocity) < 0.005) {
+        progress = 0;
+        velocity = 0;
+        mode = 'suspended';
+      }
+    } else if (mode === 'committing') {
+      stepSpring(dt, 1, COMMIT_OMEGA, 1.0);
+      if (progress > 1) {
+        progress = 1;
+        velocity = 0;
+      }
+      if (!notifiedFormed && progress >= FORMED_NOTIFY_PROGRESS) {
+        notifiedFormed = true;
+        sheenClock = 0;
+        options.onFormed?.();
+      }
+      if (1 - progress < 0.002 && Math.abs(velocity) < 0.004) {
+        progress = 1;
+        velocity = 0;
+        mode = 'formed';
+        if (!notifiedFormed) {
+          notifiedFormed = true;
+          sheenClock = 0;
+          options.onFormed?.();
+        }
+      }
     }
 
-    const t = elapsed / durationSec;
+    let sheenProgress = 0;
+    if (sheenClock >= 0) {
+      sheenClock += dt;
+      const activeTime = sheenClock - SHEEN_DELAY_SEC;
+      if (activeTime > 0 && activeTime < SHEEN_DURATION_SEC) {
+        sheenProgress = activeTime / SHEEN_DURATION_SEC;
+      } else if (activeTime >= SHEEN_DURATION_SEC) {
+        sheenProgress = 1;
+      }
+    }
 
-    // Crisp painting crossfade: 0 -> finalOpacity over t in [0.54, 0.88].
+    const t = Math.max(0, Math.min(1, progress));
+
+    // Gentle mount fade-in of the suspended gold dust over the first 500ms.
+    const mountU = Math.min(1, elapsedSec / 0.5);
+    const mountFade = 1 - (1 - mountU) * (1 - mountU);
+
+    // Crisp painting resolves smoothly as the committed particles lock in [0.56, 0.90].
     let imageOpacity = 0;
-    if (t >= 0.88) {
+    if (t >= 0.90) {
       imageOpacity = finalOpacity;
-    } else if (t > 0.54) {
-      const u = (t - 0.54) / 0.34;
+    } else if (t > 0.56) {
+      const u = (t - 0.56) / 0.34;
       imageOpacity = u * u * (3 - 2 * u) * finalOpacity;
     }
 
-    // Fine gold dust: swift fade-in [0, 0.10], hold, dissolve [0.70, 0.94].
-    let dustOpacity = 1;
-    if (t < 0.10) {
-      const u = t / 0.10;
-      dustOpacity = 1 - (1 - u) * (1 - u);
-    } else if (t >= 0.94) {
+    // Fine gold dust holds at full brilliance while suspended/scrubbing, then dissolves [0.72, 0.95].
+    let dustOpacity = mountFade;
+    if (t >= 0.95) {
       dustOpacity = 0;
-    } else if (t > 0.70) {
-      const u = (t - 0.70) / 0.24;
-      dustOpacity = 1 - u * u * (3 - 2 * u);
+    } else if (t > 0.72) {
+      const u = (t - 0.72) / 0.23;
+      dustOpacity = mountFade * (1 - u * u * (3 - 2 * u));
     }
 
-    // Star sparkles: linger slightly longer [0.68, 0.98] for a golden afterglow.
-    let sparkleOpacity = 1;
-    if (t < 0.08) {
-      const u = t / 0.08;
-      sparkleOpacity = 1 - (1 - u) * (1 - u);
-    } else if (t >= 0.98) {
+    // Star sparkles linger slightly longer [0.70, 0.99] for a golden afterglow.
+    let sparkleOpacity = mountFade;
+    if (t >= 0.99) {
       sparkleOpacity = 0;
-    } else if (t > 0.68) {
-      const u = (t - 0.68) / 0.30;
-      sparkleOpacity = 1 - u * u * (3 - 2 * u);
+    } else if (t > 0.70) {
+      const u = (t - 0.70) / 0.29;
+      sparkleOpacity = mountFade * (1 - u * u * (3 - 2 * u));
     }
 
     frameUniform.write({
-      state: d.vec4f(t, imageOpacity, dustOpacity, sparkleOpacity),
+      state: d.vec4f(progress, imageOpacity, dustOpacity, sparkleOpacity),
+      clock: d.vec4f(elapsedSec, sheenProgress, 0, 0),
     });
 
     const pass = f.encoder.beginRenderPass({
@@ -659,6 +842,10 @@ export async function createParticleRevealScene(
   }
 
   return {
+    beginDrag,
+    updateDrag,
+    endDrag,
+    commit,
     updateLayout,
     frame,
     destroy,

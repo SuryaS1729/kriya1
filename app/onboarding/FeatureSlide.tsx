@@ -117,6 +117,7 @@ export default function FeatureSlide({ step, theme, isActive, player: preloadedP
               player={player}
               nativeControls={false}
               allowsPictureInPicture={false}
+              surfaceType="textureView"
             />
           </View>
         ) : step.icon ? (

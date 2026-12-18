@@ -6,6 +6,7 @@ import { useVideoPlayer } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -67,6 +68,7 @@ export default function Onboarding() {
 
   // ─── Slate overlay ─────────────────────────────────────────────
   const slate = useSharedValue(0);
+  const scrollProgress = useSharedValue(0);
 
   useEffect(() => {
     if (phase === 'onboarding') {
@@ -76,15 +78,16 @@ export default function Onboarding() {
     }
   }, [phase, slate]);
 
-  const handleScrollProgress = useCallback(
-    (progress: number) => {
-      // Follows the finger directly — no timing, so it tracks the swipe.
+  // Follows the slide track directly on the UI thread — no JS calls per frame.
+  useAnimatedReaction(
+    () => scrollProgress.get(),
+    (progress, prev) => {
+      if (prev === null || progress === prev) return;
       slate.set(SLATE_FIRST_PAGE + progress * (SLATE_LAST_PAGE - SLATE_FIRST_PAGE));
     },
-    [slate],
   );
 
-  const slateStyle = useAnimatedStyle(() => ({ opacity: slate.value }));
+  const slateStyle = useAnimatedStyle(() => ({ opacity: slate.get() }));
 
   // ─── Audio ─────────────────────────────────────────────────────
   const { fadeOut, setDucked } = useAmbientAudio();
@@ -224,7 +227,7 @@ export default function Onboarding() {
             onOpenTimePicker={handleOpenTimePicker}
             onSaveReminder={handleSaveReminder}
             onFinish={finishOnboarding}
-            onScrollProgress={handleScrollProgress}
+            scrollProgress={scrollProgress}
             onActivePageChange={handleActivePageChange}
           />
         )}

@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
+import type * as images from '@typegpu/kit/images';
+import { loadPaintingPicture } from '../../components/onboarding/loadPaintingPicture';
 import Animated, {
   Easing,
   useAnimatedReaction,
@@ -58,6 +60,8 @@ export default function Onboarding() {
 
   // ─── Local state ───────────────────────────────────────────────
   const [phase, setPhase] = useState<Phase>('welcome');
+  const [gitaPicture, setGitaPicture] = useState<images.Picture | null>(null);
+  const [gitaPictureFailed, setGitaPictureFailed] = useState(false);
   const [isSavingReminder, setIsSavingReminder] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [selectedTime, setSelectedTime] = useState(() => {
@@ -128,9 +132,22 @@ export default function Onboarding() {
     hideSplash();
   }, []);
 
-  // Warm the loading-screen image cache during welcome too.
+  // Decode the Partha-Sarathi painting into a WebGPU-ready ImageBitmap during
+  // welcome so the GPU particle reveal starts immediately on the loading screen.
+  // Also prefetch for React Native's Image cache (used under reduced motion).
   useEffect(() => {
     RNImage.prefetch(GITA_IMAGE_URL).catch(() => {});
+    let active = true;
+    loadPaintingPicture(GITA_IMAGE_URL)
+      .then((pic) => {
+        if (active) setGitaPicture(pic);
+      })
+      .catch(() => {
+        if (active) setGitaPictureFailed(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // ─── Callbacks ─────────────────────────────────────────────────
@@ -209,7 +226,10 @@ export default function Onboarding() {
         />
       </Animated.View>
 
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView
+        style={styles.safeArea}
+        edges={phase === 'loading' ? ['bottom', 'left', 'right'] : undefined}
+      >
         {phase === 'welcome' && (
           <WelcomeScreen theme={theme} onBegin={handleBeginJourney} />
         )}
@@ -232,7 +252,13 @@ export default function Onboarding() {
           />
         )}
 
-        {phase === 'loading' && <LoadingScreen theme={theme} />}
+        {phase === 'loading' && (
+          <LoadingScreen
+            theme={theme}
+            preloadedPicture={gitaPicture}
+            preloadFailed={gitaPictureFailed}
+          />
+        )}
       </SafeAreaView>
     </View>
   );

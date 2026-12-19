@@ -1,17 +1,20 @@
 // lib/db.ts
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { useSQLiteContext } from 'expo-sqlite';
-
-// --- For React components (inside Provider tree) ---
-export function useDb(): SQLiteDatabase {
-  return useSQLiteContext();
-}
 
 // --- For non-React modules (store/helpers) ---
 let _db: SQLiteDatabase | null = null;
+const dbChangeListeners = new Set<() => void>();
+
+export function onDbChange(listener: () => void) {
+  dbChangeListeners.add(listener);
+}
 
 export function setDb(db: SQLiteDatabase) {
+  const changed = _db !== db;
   _db = db;
+  if (changed) {
+    dbChangeListeners.forEach((fn) => fn());
+  }
 }
 
 export function getDb(): SQLiteDatabase {

@@ -1,20 +1,130 @@
-import React, { useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import React, { useEffect, useRef, useCallback, useState } from 'react';
+import { AppState, View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from "@react-native-vector-icons/feather/static";
-// Remove this line: import * as Haptics from 'expo-haptics';
-// Add this instead:
 import { buttonPressHaptic, selectionHaptic, errorHaptic, focusCompleteHaptic } from '../lib/haptics';
 import { useLocalSearchParams, router } from 'expo-router';
-import Animated, { useSharedValue, withTiming, useAnimatedStyle, interpolateColor, Easing, runOnJS } from 'react-native-reanimated';
+import Animated, { useSharedValue, withTiming, useAnimatedStyle, interpolateColor, Easing } from 'react-native-reanimated';
 
-// Import components
 import BlurBackground from '../components/BlurBackground';
 import BlurEdge from '../components/BlurEdge';
 import { StatusBar } from 'expo-status-bar';
 import { useKriya } from '../lib/store';
 
 const AnimatedFeather = Animated.createAnimatedComponent(Feather);
+const SESSION_SECONDS = 25 * 60;
+
+const DARK_THEME = {
+  container: '#0f172a',
+  text: '#f8fafc',
+  mutedText: '#94a3b8',
+  primaryButton: ['#2a4d73', '#132138ff'] as [string, string],
+  playIconColor: ['#c3d4ee', '#a0b4bcff'] as [string, string],
+  secondaryButton: '#122035ff',
+  successButton: '#10b981',
+  iconColor: ['#ffffff', '#a0b4bcff'] as [string, string],
+  blurOverlay: ['#00000088', '#00000000'] as [string, string],
+  blurOverlayBottom: ['#00000000', '#00000064'] as [string, string],
+};
+
+const LIGHT_THEME = {
+  container: '#ffffffb2',
+  text: '#1e293bb9',
+  mutedText: '#64748b',
+  primaryButton: ['#e9effa', '#d1d1d1ff'] as [string, string],
+  playIconColor: ['#7493d7', '#7b7b7bff'] as [string, string],
+  secondaryButton: '#d1d1d1ff',
+  successButton: '#34d399',
+  iconColor: ['#ffffffff', '#7b7b7bff'] as [string, string],
+  blurOverlay: ['#ffffff88', '#ffffff00'] as [string, string],
+  blurOverlayBottom: ['#ffffff00', '#ffffff64'] as [string, string],
+};
+
+type FocusTheme = typeof DARK_THEME;
+
+// Isolated countdown display so the 1-second tick only re-renders these two
+// Text nodes — not BlurBackground, BlurEdge, or the animated buttons.
+const FocusCountdown = React.memo(function FocusCountdown({
+  isRunning,
+  sessionCompleted,
+  resetNonce,
+  themeColors,
+  onComplete,
+}: {
+  isRunning: boolean;
+  sessionCompleted: boolean;
+  resetNonce: number;
+  themeColors: FocusTheme;
+  onComplete: () => void;
+}) {
+  const [timeLeft, setTimeLeft] = useState(SESSION_SECONDS);
+  const remainingRef = useRef(SESSION_SECONDS);
+  const endTimeRef = useRef<number | null>(null);
+  const completedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    remainingRef.current = SESSION_SECONDS;
+    endTimeRef.current = null;
+    completedRef.current = false;
+    setTimeLeft(SESSION_SECONDS);
+  }, [resetNonce]);
+
+  useEffect(() => {
+    if (!isRunning || sessionCompleted) {
+      endTimeRef.current = null;
+      return;
+    }
+
+    endTimeRef.current = Date.now() + remainingRef.current * 1000;
+
+    const syncRemaining = () => {
+      if (endTimeRef.current === null || completedRef.current) return;
+      const secs = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+      remainingRef.current = secs;
+      setTimeLeft(secs);
+      if (secs === 0 && !completedRef.current) {
+        completedRef.current = true;
+        endTimeRef.current = null;
+        onCompleteRef.current();
+      }
+    };
+
+    const interval = setInterval(syncRemaining, 1000);
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncRemaining();
+    });
+
+    return () => {
+      clearInterval(interval);
+      appStateSub.remove();
+      if (endTimeRef.current !== null && !completedRef.current) {
+        remainingRef.current = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+        endTimeRef.current = null;
+      }
+    };
+  }, [isRunning, sessionCompleted]);
+
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
+
+  return (
+    <>
+      <Text style={[styles.timerText, { color: themeColors.text }]}>
+        {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
+      </Text>
+      <Text style={[styles.timerLabel, { color: themeColors.mutedText }]}>
+        {timeLeft === 0 ? 'Session Complete!' : isRunning ? 'Focus Time' : 'Paused'}
+      </Text>
+      {sessionCompleted && (
+        <Text style={[styles.completedText, { color: themeColors.successButton }]}>
+          🎯 Focus session recorded!
+        </Text>
+      )}
+    </>
+  );
+});
 
 export default function FocusMode() {
   const { title } = useLocalSearchParams();
@@ -22,68 +132,45 @@ export default function FocusMode() {
   const isDarkMode = useKriya(s => s.isDarkMode);
   const addFocusSession = useKriya(s => s.addFocusSession);
 
-  const [timeLeft, setTimeLeft] = React.useState(25 * 60);
-  const [isRunning, setIsRunning] = React.useState(true);
-  const [sessionCompleted, setSessionCompleted] = React.useState(false);
+  const [isRunning, setIsRunning] = useState(true);
+  const [sessionCompleted, setSessionCompleted] = useState(false);
+  const [resetNonce, setResetNonce] = useState(0);
   const fadeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const themeColors = isDarkMode ? DARK_THEME : LIGHT_THEME;
 
   // Animated values for content fade (everything except buttons)
   const contentOpacity = useSharedValue(1);
   // Animated value for button color transition
   const buttonColorProgress = useSharedValue(0);
 
-  // Callback functions to handle shared value updates
-  const restoreOpacity = useCallback(() => {
+  const restoreOpacity = useCallback((duration = 300) => {
     contentOpacity.value = withTiming(1, {
-      duration: 300,
+      duration,
       easing: Easing.out(Easing.cubic),
     });
     buttonColorProgress.value = withTiming(0, {
-      duration: 300,
+      duration,
       easing: Easing.out(Easing.cubic),
     });
   }, [contentOpacity, buttonColorProgress]);
 
   const handleSessionComplete = useCallback(() => {
-    // Changed from direct Haptics call
-    focusCompleteHaptic(); // Bell toll — the session is complete
+    focusCompleteHaptic();
     setIsRunning(false);
     setSessionCompleted(true);
     addFocusSession();
-    // console.log('🎯 Focus session completed and recorded!');
-    
-    // Use runOnJS to safely update shared values
-    runOnJS(restoreOpacity)();
+    restoreOpacity(300);
   }, [addFocusSession, restoreOpacity]);
 
-  // Timer effect
-  useEffect(() => {
-    if (!isRunning || sessionCompleted) return;
-
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        const newTime = prev > 0 ? prev - 1 : 0;
-        if (newTime === 0) {
-          // Use runOnJS to call the completion handler
-          runOnJS(handleSessionComplete)();
-        }
-        return newTime;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isRunning, sessionCompleted, handleSessionComplete]);
-
-  // Fade effect - separate useEffect
+  // Dim non-essential elements 5s into an active session
   useEffect(() => {
     if (!isRunning) return;
 
-    // Clear any existing timeout
     if (fadeTimeoutRef.current) {
       clearTimeout(fadeTimeoutRef.current);
     }
 
-    // Set new fade timeout
     fadeTimeoutRef.current = setTimeout(() => {
       contentOpacity.value = withTiming(0.2, {
         duration: 700,
@@ -102,137 +189,44 @@ export default function FocusMode() {
     };
   }, [isRunning, contentOpacity, buttonColorProgress]);
 
-  // Handle pause/resume
   const toggleTimer = useCallback(() => {
-    // Add different haptics for play vs pause
     if (isRunning) {
-      selectionHaptic(); // Light haptic for pausing
+      selectionHaptic();
+      restoreOpacity(200);
     } else {
-      buttonPressHaptic(); // Medium haptic for resuming
+      buttonPressHaptic();
     }
-    
-    setIsRunning(!isRunning);
-    
-    if (isRunning) {
-      // If pausing, restore full opacity immediately
-      contentOpacity.value = withTiming(1, {
-        duration: 200,
-        easing: Easing.out(Easing.cubic),
-      });
-      buttonColorProgress.value = withTiming(0, {
-        duration: 200,
-        easing: Easing.out(Easing.cubic),
-      });
-    }
-  }, [isRunning, contentOpacity, buttonColorProgress]);
+    setIsRunning((prev) => !prev);
+  }, [isRunning, restoreOpacity]);
 
-  // Handle early exit
   const handleExit = useCallback(() => {
-    if (timeLeft > 0 && !sessionCompleted) {
-      // Session was not completed - give warning haptic
-      errorHaptic(); // Warning haptic for early exit
-      // console.log('🚫 Focus session exited early - not recorded');
+    if (!sessionCompleted) {
+      errorHaptic();
     } else {
-      // Normal exit after completion
-      buttonPressHaptic(); // Light haptic for normal exit
+      buttonPressHaptic();
     }
     router.back();
-  }, [timeLeft, sessionCompleted]);
+  }, [sessionCompleted]);
 
-  // Handle reset timer
   const resetTimer = useCallback(() => {
-    selectionHaptic(); // Light haptic for reset action
-    setTimeLeft(25 * 60);
+    selectionHaptic();
+    setResetNonce((n) => n + 1);
     setIsRunning(false);
     setSessionCompleted(false);
-    contentOpacity.value = withTiming(1, {
-      duration: 200,
-      easing: Easing.out(Easing.cubic),
-    });
-    buttonColorProgress.value = withTiming(0, {
-      duration: 200,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [contentOpacity, buttonColorProgress]);
+    restoreOpacity(200);
+  }, [restoreOpacity]);
 
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-
-  // ...existing getThemeColors function and other code remains the same...
-  const getThemeColors = () => {
-    if (isDarkMode) {
-      return {
-        container: '#0f172a',
-        text: '#f8fafc',
-        mutedText: '#94a3b8',
-        // Play/pause: the same quiet slate-blue as Home's calendar/profile
-        // buttons (fill a touch lighter so it reads as the primary action
-        // next to the exit button). Second value is the dimmed state once
-        // the session settles.
-        primaryButton: ['#2a4d73', '#132138ff'],
-        playIconColor: ['#c3d4ee', '#a0b4bcff'],
-        secondaryButton: '#122035ff',
-        successButton: '#10b981',
-        buttonBorder: ['#2a4d73', '#273241ff'],
-        iconColor: ['#ffffff', '#a0b4bcff'],
-        blurOverlay: ["#00000088", "#00000000"],
-        blurOverlayBottom: ["#00000000", "#00000064"],
-      };
-    } else {
-      return {
-        container: '#ffffffb2',
-        text: '#1e293bb9',
-        mutedText: '#64748b',
-        // Light mode matches Home's buttons: pale blue fill, periwinkle icon.
-        primaryButton: ['#e9effa', '#d1d1d1ff'],
-        playIconColor: ['#7493d7', '#7b7b7bff'],
-        secondaryButton: '#d1d1d1ff',
-        successButton: '#34d399',
-        buttonBorder: ['#c7d4ee', '#cbd5e1'],
-        iconColor: ['#ffffffff', '#7b7b7bff'],
-        blurOverlay: ["#ffffff88", "#ffffff00"],
-        blurOverlayBottom: ["#ffffff00", "#ffffff64"],
-      };
-    }
-  };
-
-  const themeColors = getThemeColors();
-
-  // ...existing animated styles remain the same...
-  const animatedBackgroundStyle = useAnimatedStyle(() => ({
+  const animatedFadeStyle = useAnimatedStyle(() => ({
     opacity: contentOpacity.value,
   }));
 
-  const animatedContentStyle = useAnimatedStyle(() => ({
-    opacity: contentOpacity.value,
-  }));
-
-  const animatedButtonStyle = useAnimatedStyle(() => {
-    const backgroundColor = interpolateColor(
+  const animatedButtonStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
       buttonColorProgress.value,
       [0, 1],
       themeColors.primaryButton
-    );
-    
-    return {
-      backgroundColor,
-    };
-  });
-
-  const animatedButtonBorderStyle = useAnimatedStyle(() => {
-    const borderColor = interpolateColor(
-      buttonColorProgress.value,
-      [0, 1],
-      themeColors.buttonBorder
-    );
-    
-    const borderWidth = buttonColorProgress.value * 0;
-    
-    return {
-      borderColor,
-      borderWidth,
-    };
-  });
+    ),
+  }));
 
   const animatedPlayIconStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
@@ -242,107 +236,55 @@ export default function FocusMode() {
     ),
   }));
 
-  const animatedIconStyle = useAnimatedStyle(() => {
-    const color = interpolateColor(
+  const animatedIconStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
       buttonColorProgress.value,
       [0, 1],
       themeColors.iconColor
-    );
-
-    return {
-      color,
-    };
-  });
-
-  // ...existing dynamic styles remain the same...
-  const dynamicStyles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: themeColors.container,
-    },
-    taskTitle: {
-      fontSize: 28,
-      fontWeight: '700',
-      color: themeColors.text,
-      textAlign: 'center',
-      letterSpacing: 0.5,
-      fontFamily: "Instrument Serif",
-      fontStyle: "italic",
-    },
-    timerText: {
-      fontSize: 64,
-      fontWeight: '300',
-      color: themeColors.text,
-      fontVariant: ['tabular-nums'],
-    },
-    timerLabel: {
-      fontSize: 16,
-      fontWeight: '500',
-      color: themeColors.mutedText,
-      marginTop: 8,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-    },
-    secondaryButton: {
-      backgroundColor: themeColors.secondaryButton,
-    },
-    successButton: {
-      backgroundColor: themeColors.successButton,
-    },
-    completedText: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: themeColors.successButton,
-      textAlign: 'center',
-      marginTop: 16,
-    },
-  });
+    ),
+  }));
 
   return (
-    <View style={dynamicStyles.container}>
+    <View style={[styles.container, { backgroundColor: themeColors.container }]}>
       <StatusBar hidden={true} />
 
       {/* Animated Background with opacity control */}
-      <Animated.View style={[StyleSheet.absoluteFill, animatedBackgroundStyle]}>
+      <Animated.View style={[StyleSheet.absoluteFill, animatedFadeStyle]}>
         <BlurBackground />
-        
+
         {/* Top Edge Blur */}
         <BlurEdge
           height={80 + insets.top}
           colors={themeColors.blurOverlay}
-          style={[styles.blur, styles.topBlur, { top: 0 }]}
+          style={[styles.blur, styles.topBlur]}
         />
 
         {/* Bottom Edge Blur */}
         <BlurEdge
           height={50 + insets.bottom}
           colors={themeColors.blurOverlayBottom}
-          style={[styles.blur, styles.bottomBlur, { bottom: 0 }]}
+          style={[styles.blur, styles.bottomBlur]}
         />
       </Animated.View>
 
       {/* Content */}
       <View style={[styles.content, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         {/* Task Title - Positioned at the top */}
-        <Animated.View style={[styles.titleContainer, animatedContentStyle]}>
-          <Text style={dynamicStyles.taskTitle}>
+        <Animated.View style={[styles.titleContainer, animatedFadeStyle]}>
+          <Text style={[styles.taskTitle, { color: themeColors.text }]}>
             {title || 'Focus Session'}
           </Text>
         </Animated.View>
 
         {/* Timer - Centered */}
-        <Animated.View style={[styles.timerContainer, animatedContentStyle]}>
-          <Text style={dynamicStyles.timerText}>
-            {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
-          </Text>
-          <Text style={dynamicStyles.timerLabel}>
-            {timeLeft === 0 ? 'Session Complete!' : isRunning ? 'Focus Time' : 'Paused'}
-          </Text>
-          {sessionCompleted && (
-            <Text style={dynamicStyles.completedText}>
-              🎯 Focus session recorded!
-            </Text>
-          )}
+        <Animated.View style={[styles.timerContainer, animatedFadeStyle]}>
+          <FocusCountdown
+            isRunning={isRunning}
+            sessionCompleted={sessionCompleted}
+            resetNonce={resetNonce}
+            themeColors={themeColors}
+            onComplete={handleSessionComplete}
+          />
         </Animated.View>
 
         {/* Actions - Positioned at the bottom */}
@@ -351,7 +293,7 @@ export default function FocusMode() {
             <>
               {/* Play/Pause Button */}
               <Pressable onPress={toggleTimer}>
-                <Animated.View style={[styles.actionButton, animatedButtonStyle, animatedButtonBorderStyle]}>
+                <Animated.View style={[styles.actionButton, animatedButtonStyle]}>
                   <AnimatedFeather
                     name={isRunning ? 'pause' : 'play'}
                     size={24}
@@ -359,21 +301,21 @@ export default function FocusMode() {
                   />
                 </Animated.View>
               </Pressable>
-              
+
               {/* Exit Button */}
-              <Pressable onPress={handleExit} style={[styles.actionButton, dynamicStyles.secondaryButton]}>
+              <Pressable onPress={handleExit} style={[styles.actionButton, { backgroundColor: themeColors.secondaryButton }]}>
                 <AnimatedFeather name="x" size={24} style={animatedIconStyle} />
               </Pressable>
             </>
           ) : (
             <>
               {/* New Session Button */}
-              <Pressable onPress={resetTimer} style={[styles.actionButton, dynamicStyles.successButton]}>
+              <Pressable onPress={resetTimer} style={[styles.actionButton, { backgroundColor: themeColors.successButton }]}>
                 <Feather name="refresh-cw" size={24} color="#ffffff" />
               </Pressable>
-              
+
               {/* Done Button */}
-              <Pressable onPress={handleExit} style={[styles.actionButton, dynamicStyles.secondaryButton]}>
+              <Pressable onPress={handleExit} style={[styles.actionButton, { backgroundColor: themeColors.secondaryButton }]}>
                 <Feather name="check" size={24} color="#ffffff" />
               </Pressable>
             </>
@@ -384,8 +326,10 @@ export default function FocusMode() {
   );
 }
 
-// ...existing styles remain the same...
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   content: {
     flex: 1,
     justifyContent: 'space-evenly',
@@ -396,6 +340,32 @@ const styles = StyleSheet.create({
   titleContainer: {
     alignItems: 'center',
     marginBottom: 5,
+  },
+  taskTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    fontFamily: "Instrument Serif",
+    fontStyle: "italic",
+  },
+  timerText: {
+    fontSize: 64,
+    fontWeight: '300',
+    fontVariant: ['tabular-nums'],
+  },
+  timerLabel: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginTop: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  completedText: {
+    fontSize: 20,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 16,
   },
   blur: {
     position: 'absolute',

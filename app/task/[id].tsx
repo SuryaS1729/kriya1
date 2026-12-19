@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -53,6 +53,7 @@ const FIELD_ENTER_DESCRIPTION = fieldEnter(1);
 const FIELD_ENTER_REMINDERS = fieldEnter(2);
 
 const DEFAULT_REMINDER_HOUR = 9;
+const SAVE_DEBOUNCE_MS = 300;
 
 export default function TaskDetails() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -65,19 +66,51 @@ export default function TaskDetails() {
   const [task, setTask] = useState<Task | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [loadedId, setLoadedId] = useState<number | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [reminders, setReminders] = useState<TaskReminder[]>([]);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [pickerValue, setPickerValue] = useState(() => new Date());
 
-  const load = useCallback(() => {
+  const pendingTitleRef = useRef<string | null>(null);
+  const pendingDescRef = useRef<string | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirtyRef = useRef(false);
+
+  const flushPendingSaves = useCallback(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     if (!Number.isFinite(taskId)) return;
+    if (pendingTitleRef.current !== null) {
+      const trimmed = pendingTitleRef.current.trim();
+      pendingTitleRef.current = null;
+      if (trimmed.length > 0) updateTaskTitle(taskId, trimmed);
+    }
+    if (pendingDescRef.current !== null) {
+      const desc = pendingDescRef.current;
+      pendingDescRef.current = null;
+      updateTaskDescription(taskId, desc);
+    }
+  }, [taskId]);
+
+  const scheduleSave = useCallback(() => {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(flushPendingSaves, SAVE_DEBOUNCE_MS);
+  }, [flushPendingSaves]);
+
+  const load = useCallback(() => {
+    if (!Number.isFinite(taskId)) {
+      setTask(null);
+      setHasLoaded(true);
+      return;
+    }
     const found = getTaskById(taskId);
     setTask(found);
+    setHasLoaded(true);
     if (found) {
       setTitle(found.title);
       setDescription(found.description ?? '');
-      setLoadedId(found.id);
     }
     const rows = getRemindersForTask(taskId);
     setReminders(rows);
@@ -87,25 +120,33 @@ export default function TaskDetails() {
     useCallback(() => {
       load();
       return () => {
-        // Persist anything still in flight, then let the lists behind us resync.
+        // Persist anything still in flight, then resync lists only if edited.
         Keyboard.dismiss();
-        refresh();
+        flushPendingSaves();
+        if (dirtyRef.current) {
+          dirtyRef.current = false;
+          refresh();
+        }
       };
-    }, [load, refresh])
+    }, [load, flushPendingSaves, refresh])
   );
 
   const onTitleChange = (text: string) => {
     setTitle(text);
-    const trimmed = text.trim();
-    if (trimmed.length > 0) updateTaskTitle(taskId, trimmed);
+    pendingTitleRef.current = text;
+    dirtyRef.current = true;
+    scheduleSave();
   };
 
   const onDescriptionChange = (text: string) => {
     setDescription(text);
-    updateTaskDescription(taskId, text);
+    pendingDescRef.current = text;
+    dirtyRef.current = true;
+    scheduleSave();
   };
 
   const startFocus = () => {
+    flushPendingSaves();
     buttonPressHaptic();
     router.push({
       pathname: '/focus',
@@ -213,7 +254,7 @@ export default function TaskDetails() {
     [syncReminders]
   );
 
-  const notFound = loadedId !== null && task === null;
+  const notFound = hasLoaded && task === null;
   const accent = isDarkMode ? '#93c5fd' : '#2563eb';
 
   return (
@@ -382,7 +423,6 @@ export default function TaskDetails() {
               </Text>
               <Pressable
                 onPress={() => {
-                  setPickerVisible(false);
                   void commitPicker(pickerValue);
                 }}
                 hitSlop={8}
@@ -409,7 +449,6 @@ export default function TaskDetails() {
             accentColor={accent}
             dark={isDarkMode}
             onValueChange={(_event, date) => {
-              setPickerVisible(false);
               void commitPicker(date);
             }}
             onDismiss={() => setPickerVisible(false)}

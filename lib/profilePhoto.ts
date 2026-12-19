@@ -36,7 +36,8 @@ export async function pickProfilePhoto(): Promise<boolean> {
   if (result.canceled || !result.assets?.length) return false;
 
   const source = result.assets[0].uri;
-  const ext = source.split('.').pop()?.split('?')[0]?.toLowerCase() || 'jpg';
+  const rawExt = source.split('.').pop()?.split('?')[0]?.toLowerCase() ?? '';
+  const ext = /^[a-z0-9]{2,5}$/.test(rawExt) ? rawExt : 'jpg';
   // A fresh name per pick so expo-image never shows a cached older photo.
   const name = `avatar-${Date.now()}.${ext}`;
 
@@ -45,7 +46,7 @@ export async function pickProfilePhoto(): Promise<boolean> {
 
   const { profilePhotoName, setProfilePhotoName } = useKriya.getState();
   setProfilePhotoName(name);
-  await deleteStoredPhoto(profilePhotoName);
+  await deleteStoredPhoto(profilePhotoName).catch(() => {});
   return true;
 }
 

@@ -1,11 +1,10 @@
 // lib/tts.ts
-// Text-to-Speech backed by device cache + Cloudflare R2 recordings
+// Text-to-Speech backed by device file cache + Cloudflare R2 recordings.
+// Downloads stream directly to disk and return local file:// URIs — no base64
+// encode/decode round-trips and no per-play temp copies.
 
 import * as FileSystem from 'expo-file-system/legacy';
-import { fromByteArray } from 'base64-js';
 import { PUBLIC_ASSET_BASE_URL } from './publicAssetBaseUrl';
-
-export type TTSLanguage = 'hi-IN' | 'en-IN';
 
 // --------------- Voiceover (translation + commentary) per display language ---------------
 // The shloka recitation is identical across languages; only this voiceover
@@ -26,137 +25,117 @@ const VOICEOVER_FOLDERS: Record<VoiceoverLanguage, string> = {
   te: 'te-IN-m4a',
 };
 
-function getVoiceoverCacheKey(lang: VoiceoverLanguage, chapter: number, verse: number): string {
+const CACHE_DIR = `${FileSystem.cacheDirectory}tts/`;
+const MAX_CACHED_FILES = 80;
+const EVICT_BATCH = 20;
+
+let cacheDirReady = false;
+const inFlightDownloads = new Map<string, Promise<string | null>>();
+
+function getVoiceoverCachePath(lang: VoiceoverLanguage, chapter: number, verse: number): string {
   return `${CACHE_DIR}voiceover_${lang}_${chapter}_${verse}.m4a`;
 }
 
-// --------------- Device cache helpers ---------------
+async function ensureCacheDir(): Promise<void> {
+  if (cacheDirReady) return;
+  await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true }).catch(() => {});
+  cacheDirReady = true;
+}
 
-const CACHE_DIR = `${FileSystem.cacheDirectory}tts/`;
+async function pruneCacheIfNeeded(): Promise<void> {
+  try {
+    const names = await FileSystem.readDirectoryAsync(CACHE_DIR);
+    const m4aFiles = names.filter((n) => n.endsWith('.m4a'));
+    if (m4aFiles.length <= MAX_CACHED_FILES) return;
 
-async function ensureCacheDir() {
-  const info = await FileSystem.getInfoAsync(CACHE_DIR);
-  if (!info.exists) {
-    await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true });
+    const entries = await Promise.all(
+      m4aFiles.map(async (name) => {
+        const uri = `${CACHE_DIR}${name}`;
+        const info = await FileSystem.getInfoAsync(uri);
+        const mod = info.exists && 'modificationTime' in info ? (info.modificationTime ?? 0) : 0;
+        return { uri, mod };
+      })
+    );
+    entries.sort((a, b) => a.mod - b.mod);
+    const toDelete = entries.slice(0, Math.max(EVICT_BATCH, entries.length - MAX_CACHED_FILES));
+    await Promise.all(toDelete.map((e) => FileSystem.deleteAsync(e.uri, { idempotent: true }).catch(() => {})));
+  } catch {
+    // Best-effort cache pruning.
   }
 }
 
-function getCacheKey(language: TTSLanguage, chapter: number, verse: number): string {
-  return `${CACHE_DIR}${language}_${chapter}_${verse}.m4a`;
-}
-
-async function getFromDeviceCache(cacheKey: string): Promise<string | null> {
+async function getOrDownloadAudio(cachePath: string, folder: string, chapter: number, verse: number): Promise<string | null> {
   try {
-    const info = await FileSystem.getInfoAsync(cacheKey);
-    if (info.exists) {
-      const base64 = await FileSystem.readAsStringAsync(cacheKey, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      return base64;
+    const info = await FileSystem.getInfoAsync(cachePath);
+    if (info.exists && 'size' in info && info.size > 0) {
+      if (__DEV__) console.log(`[TTS] Device cache hit: ${folder}/${chapter}_${verse}`);
+      return cachePath;
     }
   } catch {
-    // Cache miss, continue
+    // Fall through to download.
   }
-  return null;
-}
 
-async function saveToDeviceCache(cacheKey: string, base64Audio: string): Promise<void> {
-  try {
-    await ensureCacheDir();
-    await FileSystem.writeAsStringAsync(cacheKey, base64Audio, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-  } catch (err) {
-    console.warn('[TTS] Failed to cache audio:', err);
-  }
-}
+  const existing = inFlightDownloads.get(cachePath);
+  if (existing) return existing;
 
-// --------------- R2 fetch ---------------
-
-async function fetchFromR2(
-  folder: string,
-  chapter: number,
-  verse: number
-): Promise<string | null> {
   const url = `${PUBLIC_ASSET_BASE_URL}/${folder}/${chapter}_${verse}.m4a`;
+  const downloadPromise = (async (): Promise<string | null> => {
+    const tmpPath = `${cachePath}.${Date.now()}.tmp`;
+    try {
+      await ensureCacheDir();
+      const res = await FileSystem.downloadAsync(url, tmpPath);
+      if (res.status !== 200) {
+        await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
+        return null;
+      }
+      await FileSystem.deleteAsync(cachePath, { idempotent: true }).catch(() => {});
+      await FileSystem.moveAsync({ from: tmpPath, to: cachePath });
+      if (__DEV__) console.log(`[TTS] R2 hit: ${folder}/${chapter}_${verse}`);
+      void pruneCacheIfNeeded();
+      return cachePath;
+    } catch (err) {
+      await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
+      if (__DEV__) console.warn('[TTS] R2 fetch failed:', err);
+      return null;
+    }
+  })();
 
+  inFlightDownloads.set(cachePath, downloadPromise);
   try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-
-    // Read the audio as bytes and base64-encode them directly, avoiding the
-    // slow `response.blob()` copy through React Native's blob store.
-    const buffer = await response.arrayBuffer();
-    return fromByteArray(new Uint8Array(buffer));
-  } catch (err) {
-    console.warn('[TTS] R2 fetch failed:', err);
-    return null;
+    return await downloadPromise;
+  } finally {
+    inFlightDownloads.delete(cachePath);
   }
 }
 
 // --------------- Public API ---------------
 
 /**
- * Load pre-generated speech audio with device caching.
- */
-export async function textToSpeech(
-  _text: string,
-  language: TTSLanguage,
-  chapter: number,
-  verse: number
-): Promise<string | null> {
-  const cacheKey = getCacheKey(language, chapter, verse);
-  const logName = `${language}/${chapter}_${verse}`;
-
-  const cached = await getFromDeviceCache(cacheKey);
-  if (cached) {
-    console.log(`[TTS] Device cache hit: ${logName}`);
-    return cached;
-  }
-
-  const r2Audio = await fetchFromR2(`${language}-m4a`, chapter, verse);
-  if (r2Audio) {
-    console.log(`[TTS] R2 hit: ${logName}`);
-    await saveToDeviceCache(cacheKey, r2Audio);
-    return r2Audio;
-  }
-
-  console.warn(`[TTS] Missing recording in R2: ${logName}`);
-  return null;
-}
-
-/**
  * Load the translation/commentary voiceover for a display language.
  *
  * Tries the language's own R2 folder first, then falls back to the English
  * recording (`en-IN-m4a`) so playback keeps working until you upload audio
- * for that language. Returns the audio plus which language actually played.
+ * for that language. Returns the local file URI plus which language actually played.
  */
 export async function voiceoverAudio(
   displayLang: VoiceoverLanguage,
   chapter: number,
   verse: number
-): Promise<{ audio: string; lang: VoiceoverLanguage } | null> {
+): Promise<{ uri: string; lang: VoiceoverLanguage } | null> {
   const attempts: VoiceoverLanguage[] =
     displayLang === 'en' ? ['en'] : [displayLang, 'en'];
 
   for (const lang of attempts) {
-    const cacheKey = getVoiceoverCacheKey(lang, chapter, verse);
-    const cached = await getFromDeviceCache(cacheKey);
-    if (cached) {
-      console.log(`[TTS] Device cache hit: voiceover_${lang}/${chapter}_${verse}`);
-      return { audio: cached, lang };
-    }
-
-    const r2Audio = await fetchFromR2(VOICEOVER_FOLDERS[lang], chapter, verse);
-    if (r2Audio) {
-      console.log(`[TTS] R2 hit: voiceover_${lang}/${chapter}_${verse}`);
-      await saveToDeviceCache(cacheKey, r2Audio);
-      return { audio: r2Audio, lang };
+    const cachePath = getVoiceoverCachePath(lang, chapter, verse);
+    const uri = await getOrDownloadAudio(cachePath, VOICEOVER_FOLDERS[lang], chapter, verse);
+    if (uri) {
+      return { uri, lang };
     }
   }
 
-  console.warn(`[TTS] Missing voiceover in R2: ${displayLang}/${chapter}_${verse} (English fallback also missing)`);
+  if (__DEV__) {
+    console.warn(`[TTS] Missing voiceover in R2: ${displayLang}/${chapter}_${verse} (English fallback also missing)`);
+  }
   return null;
 }
 
@@ -164,33 +143,22 @@ export async function voiceoverAudio(
 
 const RECITATION_FOLDER = 'authentic_sanskrit_m4a';
 
-function getRecitationCacheKey(chapter: number, verse: number): string {
+function getRecitationCachePath(chapter: number, verse: number): string {
   return `${CACHE_DIR}recitation_sanskrit_${chapter}_${verse}.m4a`;
 }
 
 /**
  * Load the authentic Sanskrit shloka recitation audio from R2, with device caching.
+ * Returns a local file:// URI ready for direct playback.
  */
 export async function shlokaRecitation(
   chapter: number,
   verse: number
 ): Promise<string | null> {
-  const cacheKey = getRecitationCacheKey(chapter, verse);
-  const logName = `sanskrit/${chapter}_${verse}`;
-
-  const cached = await getFromDeviceCache(cacheKey);
-  if (cached) {
-    console.log(`[TTS] Device cache hit: ${logName}`);
-    return cached;
+  const cachePath = getRecitationCachePath(chapter, verse);
+  const uri = await getOrDownloadAudio(cachePath, RECITATION_FOLDER, chapter, verse);
+  if (!uri && __DEV__) {
+    console.warn(`[TTS] Missing recitation in R2: sanskrit/${chapter}_${verse}`);
   }
-
-  const r2Audio = await fetchFromR2(RECITATION_FOLDER, chapter, verse);
-  if (r2Audio) {
-    console.log(`[TTS] R2 hit: ${logName}`);
-    await saveToDeviceCache(cacheKey, r2Audio);
-    return r2Audio;
-  }
-
-  console.warn(`[TTS] Missing recitation in R2: ${logName}`);
-  return null;
+  return uri;
 }

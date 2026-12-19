@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
 import Feather from "@react-native-vector-icons/feather/static";
-import AntDesign from "@react-native-vector-icons/ant-design/static";
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
@@ -73,55 +72,83 @@ function RichDescription({
   );
 }
 
-export default function FeatureSlide({ step, theme, isActive, player: preloadedPlayer }: FeatureSlideProps) {
-  // When a preloaded player is passed (created during the welcome phase),
-  // use it directly so buffering starts before this slide appears.
-  // Otherwise fall back to creating a player lazily here.
-  const fallbackPlayer = useVideoPlayer(preloadedPlayer ? null : (step.videoUrl ?? null), (p) => {
+/** Only mounted if no preloaded player was handed down from Onboarding. */
+function LazyVideo({ videoUrl, isActive }: { videoUrl: string; isActive: boolean }) {
+  const player = useVideoPlayer(videoUrl, (p) => {
     p.loop = true;
-    // Never take audio focus from the onboarding ambient track.
     p.audioMixingMode = 'mixWithOthers';
   });
-  const player = preloadedPlayer ?? fallbackPlayer;
-  const playerRef = React.useRef<VideoPlayer | null>(null);
 
   React.useEffect(() => {
-    playerRef.current = player;
-  }, [player]);
+    if (isActive) {
+      player.play();
+    } else {
+      player.pause();
+      player.replay();
+      player.pause();
+    }
+    return () => {
+      try {
+        player.pause();
+      } catch {
+        // Player may already be released.
+      }
+    };
+  }, [isActive, player]);
 
+  return (
+    <VideoView
+      style={styles.video}
+      player={player}
+      nativeControls={false}
+      allowsPictureInPicture={false}
+      surfaceType="textureView"
+    />
+  );
+}
+
+export default function FeatureSlide({ step, theme, isActive, player: preloadedPlayer }: FeatureSlideProps) {
   React.useEffect(() => {
-    const currentPlayer = playerRef.current;
-
-    if (!currentPlayer || !step.videoUrl) return;
+    if (!preloadedPlayer || !step.videoUrl) return;
 
     if (isActive) {
-      currentPlayer.play();
+      preloadedPlayer.play();
     } else {
-      currentPlayer.pause();
-      currentPlayer.replay();
-      currentPlayer.pause();
+      preloadedPlayer.pause();
+      preloadedPlayer.replay();
+      preloadedPlayer.pause();
     }
-  }, [isActive, step.videoUrl]);
+
+    return () => {
+      try {
+        preloadedPlayer.pause();
+      } catch {
+        // Player may already be released.
+      }
+    };
+  }, [isActive, preloadedPlayer, step.videoUrl]);
 
   const isDark = theme.text === 'white';
   const hasPlaceholders = step.description.includes('{{');
 
   return (
     <View style={styles.container}>
-      {/* Video / icon section — fixed in the upper area */}
+      {/* Video section — fixed in the upper area */}
       <View style={styles.mediaSection}>
         {step.videoUrl ? (
           <View style={styles.videoContainer}>
-            <VideoView
-              style={styles.video}
-              player={player}
-              nativeControls={false}
-              allowsPictureInPicture={false}
-              surfaceType="textureView"
-            />
+            {preloadedPlayer ? (
+              <VideoView
+                style={styles.video}
+                player={preloadedPlayer}
+                nativeControls={false}
+                allowsPictureInPicture={false}
+                surfaceType="textureView"
+              />
+            ) : (
+              <LazyVideo videoUrl={step.videoUrl} isActive={isActive} />
+            )}
           </View>
-        ) : step.icon ? (
-          <AntDesign name={step.icon} size={60} color={theme.text} />
         ) : null}
       </View>
 

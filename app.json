@@ -95,11 +95,6 @@
                     "path": "./assets/fonts/SourceSerifPro-Semibold.otf",
                     "weight": 600,
                     "style": "normal"
-                  },
-                  {
-                    "path": "./assets/fonts/SourceSerifPro-SemiboldIt.otf",
-                    "weight": 600,
-                    "style": "italic"
                   }
                 ]
               },
@@ -136,11 +131,6 @@
               {
                 "fontFamily": "Instrument Serif",
                 "fontDefinitions": [
-                  {
-                    "path": "./assets/fonts/InstrumentSerif-Regular.ttf",
-                    "weight": 400,
-                    "style": "normal"
-                  },
                   {
                     "path": "./assets/fonts/InstrumentSerif-Italic.ttf",
                     "weight": 400,
@@ -179,13 +169,11 @@
               "./assets/fonts/SourceSerifPro-Light.otf",
               "./assets/fonts/SourceSerifPro-Regular.otf",
               "./assets/fonts/SourceSerifPro-Semibold.otf",
-              "./assets/fonts/SourceSerifPro-SemiboldIt.otf",
               "./assets/fonts/spacemono_italic.ttf",
               "./assets/fonts/spacemono_regular.ttf",
               "./assets/fonts/Kalam-Regular.ttf",
               "./assets/fonts/Kalam-Light.ttf",
               "./assets/fonts/InstrumentSerif-Italic.ttf",
-              "./assets/fonts/InstrumentSerif-Regular.ttf",
               "./assets/fonts/CedarvilleCursive-Regular.ttf",
               "./assets/fonts/DancingScript-VariableFont_wght.ttf"
             ]
@@ -247,9 +235,7 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "ios": {

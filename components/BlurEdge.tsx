@@ -1,36 +1,35 @@
 import React from "react";
-import { Canvas, LinearGradient, Rect, vec } from "react-native-skia";
-import { Dimensions, StyleProp, ViewStyle } from "react-native";
-
-const { width: WINDOW_WIDTH } = Dimensions.get('window');
+import { LinearGradient } from "expo-linear-gradient";
+import { StyleProp, ViewStyle } from "react-native";
 
 interface BlurEdgeProps {
   enabled?: boolean;
   height: number;
-  colors: string[];
+  colors: readonly [string, string, ...string[]] | string[];
   style?: StyleProp<ViewStyle>;
 }
+
+const START = { x: 0, y: 0 } as const;
+const END = { x: 0, y: 1 } as const;
 
 const BlurEdge: React.FC<BlurEdgeProps> = ({
   enabled = true,
   height,
   colors,
-  style
+  style,
 }) => {
-  if (!enabled) {
+  if (!enabled || colors.length < 2) {
     return null;
   }
 
   return (
-    <Canvas style={[style, { height }]}>
-      <Rect x={0} y={0} width={WINDOW_WIDTH} height={height}>
-        <LinearGradient
-          start={vec(0, 0)}
-          end={vec(0, height)}
-          colors={colors}
-        />
-      </Rect>
-    </Canvas>
+    <LinearGradient
+      colors={colors as [string, string, ...string[]]}
+      start={START}
+      end={END}
+      style={[style, { height }]}
+      pointerEvents="none"
+    />
   );
 };
 

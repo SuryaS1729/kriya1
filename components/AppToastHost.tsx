@@ -181,10 +181,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.1,
   },
-  body: {
-    marginTop: 4,
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: 'Source Serif Pro',
-  },
 });

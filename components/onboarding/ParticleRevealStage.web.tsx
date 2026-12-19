@@ -89,7 +89,14 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
       };
     }
 
+    const onVisibilityChange = () => {
+      if (document.hidden) hosted.pause();
+      else hosted.resume();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (targetRef) targetRef.current = null;
       hosted.destroy();
       hostedRef.current = null;

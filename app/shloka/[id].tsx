@@ -25,7 +25,6 @@ import { useKriya } from '../../lib/store';
 import { buttonPressHaptic, errorHaptic, selectionHaptic, taskCompleteHaptic, bookmarkHaptic } from '../../lib/haptics';
 import { shlokaRecitation, voiceoverAudio, type VoiceoverLanguage } from '../../lib/tts';
 import { useAudioPlayer } from 'expo-audio';
-import * as FileSystem from 'expo-file-system/legacy';
 import { showAppToast } from '../../lib/appToast';
 import {
   TRANSLATION_LANGUAGE_LIST,
@@ -33,7 +32,6 @@ import {
   getTranslation,
   getCommentary,
   getTranslatedShloka,
-  invalidateTranslationCache,
   type ShlokaDisplayLanguage,
 } from '../../lib/translationService';
 
@@ -57,7 +55,6 @@ export default function ShlokaDetail() {
   const isGita = book === GITA;
   const libraryVersion = useKriya(s => s.libraryVersion);
   const isDarkMode = useKriya(s => s.isDarkMode);
-  const language = useKriya(s => s.language);
   const translationLanguage = useKriya(s => s.translationLanguage);
   const setTranslationLanguage = useKriya(s => s.setTranslationLanguage);
   const downloadedTranslations = useKriya(s => s.downloadedTranslations);
@@ -89,7 +86,6 @@ export default function ShlokaDetail() {
     let cancelled = false;
     // Keep a translation loaded while browsing verses in the same language.
     if (!isGita || translationLanguage === 'en' || !row || !downloadedTranslations.includes(translationLanguage)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting the loaded translation is part of syncing with the selected language/file state; the effect is the single source that feeds the async read below.
       setTranslationText(null);
       setCommentaryText(null);
       setShlokaText(null);
@@ -136,7 +132,6 @@ export default function ShlokaDetail() {
     } catch {
       // DB still unavailable — keep total at 0.
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- must run synchronously the moment the store reports the DB is ready (or the text is updated); React bails out if the value is unchanged.
     setTotal(prev => (prev.book === book && prev.total === nextTotal ? prev : { book, total: nextTotal }));
   }, [isReady, book, libraryVersion]);
 
@@ -168,9 +163,7 @@ export default function ShlokaDetail() {
   const commitRowAndFadeIn = useCallback((transitionId: number) => {
     if (transitionId !== transitionIdRef.current) return;
     setRow(pendingRowRef.current);
-    // eslint-disable-next-line react-hooks/immutability -- reanimated shared values are mutable handles; assigning .value is the documented API.
     fade.value = 0;
-    // eslint-disable-next-line react-hooks/immutability -- reanimated shared values are mutable handles; assigning .value is the documented API.
     contentTranslateY.value = SHLOKA_LIFT_PX;
     fade.value = withTiming(1, {
       duration: SHLOKA_FADE_IN_MS,
@@ -185,11 +178,8 @@ export default function ShlokaDetail() {
   useEffect(() => {
     if (currentIndex == null) {
       transitionIdRef.current += 1;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- this effect loads the row for the current shloka index and is the single source that feeds the fade transition; moving it into render is not possible because it mutates reanimated shared values.
       setRow(null);
-      // eslint-disable-next-line react-hooks/immutability -- reanimated shared values are mutable handles; assigning .value is the documented API.
       fade.value = 1;
-      // eslint-disable-next-line react-hooks/immutability -- reanimated shared values are mutable handles; assigning .value is the documented API.
       contentTranslateY.value = 0;
       return;
     }
@@ -254,11 +244,12 @@ const handleBookPress = () => {
   const addBookmark = useKriya(s => s.addBookmark);
   const removeBookmark = useKriya(s => s.removeBookmark);
 
-  // Use a more reactive approach - directly access the bookmarks array
-  const bookmarks = useKriya(s => s.bookmarks || []);
-  const bookmarked = currentIndex !== null
-    ? bookmarks.some(b => b.shlokaIndex === currentIndex && (b.textSlug ?? GITA) === book)
-    : false;
+  // Subscribe only to this verse's boolean bookmark state.
+  const bookmarked = useKriya(
+    s =>
+      currentIndex !== null &&
+      s.bookmarks.some(b => b.shlokaIndex === currentIndex && (b.textSlug ?? GITA) === book)
+  );
 
   // Add animation ref (remove rotation ref)
   const bookmarkScale = useSharedValue(1);
@@ -332,9 +323,6 @@ const handleBookPress = () => {
     router.push('/bookmarks');
   };
 
-  // Create interpolated values
-  const [showTooltip] = useState(false);
-
   // TTS state
   const [ttsLoading, setTtsLoading] = useState(false);
   const [ttsPlaying, setTtsPlaying] = useState(false);
@@ -343,21 +331,7 @@ const handleBookPress = () => {
   const playbackSessionRef = useRef(0);
   const audioPlayer = useAudioPlayer(null);
 
-  // Cleanup audio on unmount or index change
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-      ttsAbortRef.current = true;
-      playbackSessionRef.current += 1;
-      // Don't pause audio on unmount — allow background playback
-    };
-  }, []);
-
   const safelyPauseAudio = useCallback(() => {
-    if (!isMountedRef.current) {
-      return;
-    }
-
     try {
       audioPlayer.pause();
     } catch {
@@ -365,43 +339,69 @@ const handleBookPress = () => {
     }
   }, [audioPlayer]);
 
-  const playAudio = async (base64Audio: string): Promise<boolean> => {
+  // Mark unmounted without pausing (allows background playback if user navigates away).
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+      ttsAbortRef.current = true;
+      playbackSessionRef.current += 1;
+    };
+  }, []);
+
+  // Stop audio when navigating to a different verse/book on this screen.
+  const prevVerseKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${book}:${currentIndex ?? ''}`;
+    if (prevVerseKeyRef.current !== null && prevVerseKeyRef.current !== key) {
+      ttsAbortRef.current = true;
+      playbackSessionRef.current += 1;
+      safelyPauseAudio();
+      setTtsPlaying(false);
+      setTtsLoading(false);
+    }
+    prevVerseKeyRef.current = key;
+  }, [book, currentIndex, safelyPauseAudio]);
+
+  const playAudio = async (audioUri: string): Promise<boolean> => {
     const sessionId = ++playbackSessionRef.current;
-    const tempFile = `${FileSystem.cacheDirectory}tts_audio_${Date.now()}.m4a`;
 
     try {
-      // Write base64 to temp file
-      await FileSystem.writeAsStringAsync(tempFile, base64Audio, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
       if (!isMountedRef.current || ttsAbortRef.current || sessionId !== playbackSessionRef.current) {
-        await FileSystem.deleteAsync(tempFile, { idempotent: true });
         return false;
       }
 
-      // Replace the audio source
-      audioPlayer.replace({ uri: tempFile });
+      // Play directly from the cached local file URI — no base64 decode or temp copy.
+      audioPlayer.replace({ uri: audioUri });
       audioPlayer.play();
 
-      // Wait for playback to complete
+      const startedAt = Date.now();
       return new Promise((resolve) => {
         const checkStatus = setInterval(() => {
-          if (!isMountedRef.current || sessionId !== playbackSessionRef.current || ttsAbortRef.current) {
+          if (!isMountedRef.current) {
             clearInterval(checkStatus);
-            FileSystem.deleteAsync(tempFile, { idempotent: true });
+            // Screen unmounted: leave current track playing in background, stop chaining.
+            resolve(false);
+            return;
+          }
+          if (sessionId !== playbackSessionRef.current || ttsAbortRef.current) {
+            clearInterval(checkStatus);
             safelyPauseAudio();
             resolve(false);
-          } else if (!audioPlayer.playing && audioPlayer.currentTime > 0) {
+            return;
+          }
+          if (!audioPlayer.playing && audioPlayer.currentTime > 0) {
             clearInterval(checkStatus);
-            // Cleanup temp file
-            FileSystem.deleteAsync(tempFile, { idempotent: true });
             resolve(true);
+            return;
+          }
+          // Safety net: if native player never started within 8s, don't poll forever.
+          if (!audioPlayer.playing && audioPlayer.currentTime === 0 && Date.now() - startedAt > 8000) {
+            clearInterval(checkStatus);
+            resolve(false);
           }
         }, 100);
       });
     } catch (error) {
-      FileSystem.deleteAsync(tempFile, { idempotent: true });
       console.error('[TTS] Playback error:', error);
       return false;
     }
@@ -440,53 +440,56 @@ const handleBookPress = () => {
         ? (translationLanguage as VoiceoverLanguage)
         : 'en';
 
-      // Presence check only (recordings are pre-generated in R2) — use the
-      // displayed text so Telugu/etc doesn't fall back to English text.
+      // Presence check only (recordings are pre-generated in R2).
       const displayedTranslation =
         voiceLang !== 'en'
-          ? (translationText ?? getTranslationForLanguage(row, language) ?? '')
-          : (getTranslationForLanguage(row, language) ?? '');
+          ? (translationText ?? getTranslationForLanguage(row) ?? '')
+          : (getTranslationForLanguage(row) ?? '');
       const displayedCommentary =
         voiceLang !== 'en'
-          ? (commentaryText ?? getCommentaryForLanguage(row, language))
-          : getCommentaryForLanguage(row, language);
+          ? (commentaryText ?? getCommentaryForLanguage(row))
+          : getCommentaryForLanguage(row);
       let speakText = '';
       if (displayedTranslation) speakText += `Translation. ${displayedTranslation}`;
       if (displayedCommentary) speakText += ` ... Commentary. ${displayedCommentary}`;
 
       // Fetch both audio files in parallel from cache/R2 recordings.
       // The shloka recitation is always the authentic Sanskrit recording.
-      const [shlokaAudio, voiceover] = await Promise.all([
+      const [shlokaUri, voiceover] = await Promise.all([
         shlokaRecitation(row.chapter_number, row.verse_number),
         speakText ? voiceoverAudio(voiceLang, row.chapter_number, row.verse_number) : Promise.resolve(null),
       ]);
-      const spokenAudio = voiceover?.audio ?? null;
+      const spokenUri = voiceover?.uri ?? null;
 
-      if (ttsAbortRef.current || !shlokaAudio) {
-        setTtsLoading(false);
-        setTtsPlaying(false);
+      if (ttsAbortRef.current || !shlokaUri) {
+        if (isMountedRef.current) {
+          setTtsLoading(false);
+          setTtsPlaying(false);
+        }
         return;
       }
 
       // Play shloka first
-      setTtsLoading(false);
-      const shlokaComplete = await playAudio(shlokaAudio);
+      if (isMountedRef.current) setTtsLoading(false);
+      const shlokaComplete = await playAudio(shlokaUri);
       if (!shlokaComplete || ttsAbortRef.current) {
-        setTtsPlaying(false);
+        if (isMountedRef.current) setTtsPlaying(false);
         return;
       }
 
       // Then play the translation (and commentary) audio
-      if (spokenAudio) {
-        await playAudio(spokenAudio);
+      if (spokenUri) {
+        await playAudio(spokenUri);
       }
 
       taskCompleteHaptic();
     } catch (error) {
       console.error('[TTS] Error:', error);
     } finally {
-      setTtsLoading(false);
-      setTtsPlaying(false);
+      if (isMountedRef.current) {
+        setTtsLoading(false);
+        setTtsPlaying(false);
+      }
     }
   };
 
@@ -532,8 +535,8 @@ const handleBookPress = () => {
 
     try {
       await downloadTranslation(code);
-      invalidateTranslationCache(code);
-      setDownloadedTranslations(Array.from(new Set([...downloadedTranslations, code])));
+      const latestDownloaded = useKriya.getState().downloadedTranslations;
+      setDownloadedTranslations(Array.from(new Set([...latestDownloaded, code])));
       setTranslationLanguage(code);
       taskCompleteHaptic();
       showAppToast({
@@ -552,7 +555,7 @@ const handleBookPress = () => {
         position: 'bottom',
       });
     } finally {
-      setDownloadingLanguage(null);
+      if (isMountedRef.current) setDownloadingLanguage(null);
     }
   };
 
@@ -677,21 +680,6 @@ return (
         >
           <FontAwesome5 name="share" size={16} iconStyle="solid" color={isDarkMode ? '#ffffffff' : '#18464aff'} />
         </Pressable>
-
-        {/* Tooltip - positioned relative to header */}
-        {showTooltip && (
-          <View style={[
-            styles.tooltip,
-            {
-              backgroundColor: isDarkMode ? '#1f2937' : '#f3f4f6',
-              top: 45, // Position below the sticky header
-            }
-          ]}>
-            <Text style={[styles.tooltipText, { color: isDarkMode ? '#f9fafb' : '#374151' }]}>
-              Coming soon
-            </Text>
-          </View>
-        )}
       </View>
     </View>
 
@@ -777,12 +765,12 @@ return (
             {translationLang !== 'en'
               ? (translationText ?? (translationLanguage !== 'en'
                   ? 'Translation not downloaded'
-                  : getTranslationForLanguage(row!, language) ?? '—'))
-              : (getTranslationForLanguage(row!, language) ?? '—')}
+                  : getTranslationForLanguage(row!) ?? '—'))
+              : (getTranslationForLanguage(row!) ?? '—')}
           </Text>
 
           {translationLang !== 'en'
-            ? (commentaryText || getCommentaryForLanguage(row!, language)) ? (
+            ? (commentaryText || getCommentaryForLanguage(row!)) ? (
                 <>
                   <Text style={[styles.section, { color: isDarkMode ? '#9ca3af' : '#4a4a4aff' }]}>
                     Commentary :
@@ -795,17 +783,17 @@ return (
                     ]}
                     selectable
                   >
-                    {commentaryText ?? getCommentaryForLanguage(row!, language)}
+                    {commentaryText ?? getCommentaryForLanguage(row!)}
                   </Text>
                 </>
               ) : null
-            : getCommentaryForLanguage(row!, language) ? (
+            : getCommentaryForLanguage(row!) ? (
                 <>
                   <Text style={[styles.section, { color: isDarkMode ? '#9ca3af' : '#4a4a4aff' }]}>
                     Commentary :
                   </Text>
                   <Text style={[styles.en, { color: isDarkMode ? '#d1d5db' : '#545454' }]} selectable>
-                    {getCommentaryForLanguage(row!, language)}
+                    {getCommentaryForLanguage(row!)}
                   </Text>
                 </>
               ) : null}
@@ -868,7 +856,6 @@ return (
 
 // ...existing styles remain the same...
 const styles = StyleSheet.create({
-  headerIcon: { fontSize: 22, fontWeight: '700' },
   bookTitle: {
     fontSize: 16,
     marginBottom: 6,
@@ -950,25 +937,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
-  },
-  actionButton: {
-    padding: 4,
-  },
-  tooltip: {
-    position: 'absolute',
-    right: -10,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    zIndex:101
-  },
-  tooltipText: {
-    fontSize: 12,
-    fontWeight: '500',
   },
    stickyHeader: {
     position: 'absolute',

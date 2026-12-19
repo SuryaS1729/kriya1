@@ -86,18 +86,43 @@ export interface ScriptureSceneOptions {
   readonly initialIndex: number;
 }
 
-export async function createScriptureScene(
+type SurfaceBox = {
+  width: number;
+  height: number;
+  pixelRatio: number;
+};
+
+type CachedGpuResources = Awaited<ReturnType<typeof buildGpuResources>>;
+
+// WeakMap keyed by TgpuRoot: when ScriptureStage passes a persistent root,
+// models, meshPool, IBL cubemap, and compiled GPU pipelines stay warm across visits.
+const resourcesByRoot = new WeakMap<TgpuRoot, Promise<CachedGpuResources>>();
+const persistentRoots = new WeakSet<TgpuRoot>();
+
+export function markPersistentScriptureRoot(root: TgpuRoot) {
+  persistentRoots.add(root);
+}
+
+async function buildGpuResources(
   root: TgpuRoot,
-  surface: targets.Surface,
-  options: ScriptureSceneOptions,
+  models: readonly (number | null)[],
+  format: GPUTextureFormat,
+  initialIndex: number,
+  initialSize: SurfaceBox,
 ) {
-  const loaded = await loadScriptureModels(options.models);
+  const loaded = await loadScriptureModels(models);
   const nonNull: ModelData[] = loaded.filter((m): m is ModelData => m != null);
+
+  const surfaceBox: SurfaceBox = {
+    width: Math.max(1, initialSize.width),
+    height: Math.max(1, initialSize.height),
+    pixelRatio: Math.max(1, initialSize.pixelRatio),
+  };
 
   // Camera framing matching the original Filament stage:
   // eye ≈ [0, 0.19, 4.0], target = [0, -0.05, 0], vertical FOV ≈ 45°.
   const view = cameras.orbit(root, {
-    size: surface,
+    size: surfaceBox,
     target: [0, -0.05, 0],
     distance: 4.8,
     yaw: 0,
@@ -142,7 +167,7 @@ export async function createScriptureScene(
 
   // 4x MSAA transient attachments resolving to a sampled HDR buffer, cleared
   // to transparent black so Kriya's BlurBackground + radial glow show behind.
-  const screen = targets.create(root, surface, {
+  const screen = targets.create(root, surfaceBox, {
     scene: { format: 'rgba16float', samples: 4 },
     depth: { format: 'depth24plus', samples: 4 },
     hdr: { format: 'rgba16float', sampled: true },
@@ -169,7 +194,7 @@ export async function createScriptureScene(
   // Khronos PBR Neutral keeps the yellow-gold hue rich and bright without
   // desaturating specular highlights to white.
   const final = finish.create(root, {
-    format: surface.format,
+    format,
     source: () => screen.textures.hdr,
     glow,
     alpha: 'premultiplied',
@@ -203,7 +228,7 @@ export async function createScriptureScene(
         position: [0, 0, 0],
         rotation: [0, 0, 0, 1],
         scale: 1,
-        shown: i === options.initialIndex ? 1 : 0,
+        shown: i === initialIndex ? 1 : 0,
       });
     }
 
@@ -213,8 +238,80 @@ export async function createScriptureScene(
 
   await pipelines.compile([studio, scenePass, glow, final]);
 
+  return {
+    format,
+    surfaceBox,
+    view,
+    studio,
+    studioSource,
+    lamps,
+    light,
+    screen,
+    scenePass,
+    glow,
+    final,
+    pool,
+    sculptures,
+    drawn,
+    slotIds,
+    count: loaded.length,
+    baked: false,
+    persistent: persistentRoots.has(root),
+  };
+}
+
+/**
+ * Pre-loads all `.glb` meshes and compiles every GPU pipeline onto `root`
+ * before the Scriptures screen opens. Deduplicated per `root`.
+ */
+export function prewarmScriptureScene(
+  root: TgpuRoot,
+  models: readonly (number | null)[],
+  format: GPUTextureFormat,
+  initialIndex = 0,
+): Promise<CachedGpuResources> {
+  let pending = resourcesByRoot.get(root);
+  if (!pending) {
+    pending = buildGpuResources(root, models, format, initialIndex, {
+      width: 1,
+      height: 1,
+      pixelRatio: 1,
+    }).catch((err) => {
+      resourcesByRoot.delete(root);
+      throw err;
+    });
+    resourcesByRoot.set(root, pending);
+  }
+  return pending;
+}
+
+export async function createScriptureScene(
+  root: TgpuRoot,
+  surface: targets.Surface,
+  options: ScriptureSceneOptions,
+) {
+  let pending = resourcesByRoot.get(root);
+  if (!pending) {
+    pending = buildGpuResources(root, options.models, surface.format, options.initialIndex, {
+      width: surface.width,
+      height: surface.height,
+      pixelRatio: surface.pixelRatio ?? 1,
+    }).catch((err) => {
+      resourcesByRoot.delete(root);
+      throw err;
+    });
+    resourcesByRoot.set(root, pending);
+  }
+  const res = await pending;
+
+  // Bind the active canvas dimensions and snap camera to them before frame 1.
+  res.surfaceBox.width = Math.max(1, surface.width);
+  res.surfaceBox.height = Math.max(1, surface.height);
+  res.surfaceBox.pixelRatio = Math.max(1, surface.pixelRatio ?? 1);
+  res.view.jump();
+
   // Carousel & spin animation state (matches original ScriptureStage physics).
-  const count = loaded.length;
+  const { count, sculptures, slotIds, screen, view, studio, studioSource, scenePass, drawn, glow, final } = res;
   let yaw = 0;
   let active = options.initialIndex;
   let prev = -1;
@@ -225,7 +322,6 @@ export async function createScriptureScene(
   let xOut = 0;
   let dragging = false;
   let pendingDrag = 0;
-  let baked = false;
 
   const posField = sculptures?.fields.position;
   const rotField = sculptures?.fields.rotation;
@@ -255,6 +351,11 @@ export async function createScriptureScene(
 
   function frame(f: Frame) {
     const dt = Math.min(f.dt, 1 / 30);
+
+    // Keep cached targets & camera locked to the live canvas surface size.
+    res.surfaceBox.width = Math.max(1, surface.width);
+    res.surfaceBox.height = Math.max(1, surface.height);
+    res.surfaceBox.pixelRatio = Math.max(1, surface.pixelRatio ?? 1);
 
     if (progress < 1) {
       progress = Math.min(1, progress + dt / SLIDE_SECONDS);
@@ -293,9 +394,9 @@ export async function createScriptureScene(
     screen.fit();
     view.update(dt);
 
-    if (!baked) {
+    if (!res.baked) {
       studio.bake(f, studioSource);
-      baked = true;
+      res.baked = true;
     }
 
     if (drawn) {
@@ -308,15 +409,19 @@ export async function createScriptureScene(
   }
 
   function destroy() {
+    // On a persistent root (native ScriptureStage), keep GPU meshes, baked IBL,
+    // and compiled pipelines warm so revisiting Scriptures renders on frame 1.
+    if (res.persistent) return;
+    resourcesByRoot.delete(root);
     for (const resource of [
-      scenePass,
-      glow,
-      light,
-      lamps,
-      studio,
-      screen,
-      sculptures,
-      pool,
+      res.scenePass,
+      res.glow,
+      res.light,
+      res.lamps,
+      res.studio,
+      res.screen,
+      res.sculptures,
+      res.pool,
     ]) {
       resource?.destroy();
     }

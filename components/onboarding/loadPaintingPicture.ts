@@ -32,3 +32,18 @@ export function loadPaintingPicture(url: string): Promise<images.Picture> {
   }
   return pending;
 }
+
+/** Releases decoded ImageBitmaps once onboarding exits so RAM/VRAM isn't retained. */
+export function clearPaintingPictureCache(): void {
+  const entries = Array.from(pictureCache.values());
+  pictureCache.clear();
+  for (const promise of entries) {
+    promise
+      .then((pic) => {
+        if (pic && typeof (pic as { close?: () => void }).close === 'function') {
+          (pic as { close: () => void }).close();
+        }
+      })
+      .catch(() => {});
+  }
+}

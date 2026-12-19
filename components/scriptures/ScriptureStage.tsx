@@ -1,13 +1,18 @@
 // 3D stage for the scripture picker, powered by react-native-webgpu + @typegpu/kit.
-// Runs on the JS thread (`on: 'js'`) so no Worklets Bundle Mode patches are needed,
-// handles AppState pause/resume and layout resize automatically, and composites
-// transparently (`alphaMode: 'premultiplied'`) over Kriya's BlurBackground.
-import { useScene } from '@typegpu/kit/native/react';
-import { useEffect, useMemo } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+// Uses a persistent shared TgpuRoot (pre-warmed from My Journey) so models, baked
+// IBL, and compiled GPU pipelines stay warm across visits and render on frame 1.
+import { host, type Hosted } from '@typegpu/kit/native/host';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, PixelRatio, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Canvas } from 'react-native-webgpu';
-import { createScriptureScene } from './scriptureScene';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Canvas, type CanvasRef } from 'react-native-webgpu';
+import type { TgpuRoot } from 'typegpu';
+import { useIsScreenFocused } from '../../lib/useIsScreenFocused';
+import { createScriptureScene, type ScriptureScene } from './scriptureScene';
+import { getScriptureRoot, getScriptureRootSync } from './scriptureWarmup';
+
+const REVEAL_EASE = Easing.bezier(0.23, 1, 0.32, 1);
 
 export function ScriptureStage({
   models,
@@ -18,23 +23,116 @@ export function ScriptureStage({
   activeIndex: number;
   style?: ViewStyle;
 }) {
-  const { canvas, scene, error } = useScene(
-    createScriptureScene,
-    { models, initialIndex: activeIndex },
-    {
-      on: 'js',
-      alphaMode: 'premultiplied',
-      maxPixelRatio: 2,
-    },
-  );
+  const isFocused = useIsScreenFocused();
+  const reducedMotion = useReducedMotion();
+  const [root, setRoot] = useState<TgpuRoot | null>(() => getScriptureRootSync());
+  const [canvasEl, setCanvasEl] = useState<CanvasRef | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [hosted, setHosted] = useState<Hosted<ScriptureScene> | null>(null);
+  const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
+
+  const modelsRef = useRef(models);
+  const initialIndexRef = useRef(activeIndex);
+  const initialSizeRef = useRef<{ width: number; height: number } | null>(null);
+  const revealedRef = useRef(false);
+  const opacity = useSharedValue(0);
+
+  const canvasRef = useCallback((node: CanvasRef | null) => {
+    setCanvasEl(node);
+  }, []);
+
+  const handleLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      if (!initialSizeRef.current) {
+        initialSizeRef.current = { width, height };
+      }
+      setSize((prev) =>
+        prev && prev.width === width && prev.height === height ? prev : { width, height },
+      );
+    }
+  }, []);
 
   useEffect(() => {
-    if (error && __DEV__) {
-      console.warn('[ScriptureStage] WebGPU scene error:', error);
-    }
-  }, [error]);
+    if (root) return;
+    let alive = true;
+    getScriptureRoot()
+      .then((next) => {
+        if (alive) setRoot(next);
+      })
+      .catch((err) => {
+        if (__DEV__) console.warn('[ScriptureStage] GPU root init failed:', err);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [root]);
 
-  const send = scene?.send;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      setAppActive(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Host the scene once root, canvas, and layout dimensions are available.
+  const hasSize = size !== null;
+
+  useEffect(() => {
+    const initialSize = initialSizeRef.current;
+    if (!root || !canvasEl || !hasSize || !initialSize) return;
+    const context = canvasEl.getContext('webgpu');
+    if (!context) return;
+
+    revealedRef.current = false;
+    opacity.set(0);
+
+    const nextHosted = host(
+      createScriptureScene,
+      { models: modelsRef.current, initialIndex: initialIndexRef.current },
+      {
+        on: 'js',
+        root,
+        context,
+        width: initialSize.width,
+        height: initialSize.height,
+        pixelRatio: PixelRatio.get(),
+        maxPixelRatio: 2,
+        alphaMode: 'premultiplied',
+        onFrame: () => {
+          if (revealedRef.current) return;
+          revealedRef.current = true;
+          opacity.set(
+            reducedMotion ? 1 : withTiming(1, { duration: 180, easing: REVEAL_EASE }),
+          );
+        },
+        onError: (err) => {
+          if (__DEV__) console.warn('[ScriptureStage] WebGPU scene error:', err);
+        },
+      },
+    );
+    setHosted(nextHosted);
+
+    return () => {
+      setHosted(null);
+      nextHosted.destroy();
+    };
+  }, [root, canvasEl, hasSize, opacity, reducedMotion]);
+
+  useEffect(() => {
+    if (hosted && size) {
+      hosted.resize(size.width, size.height);
+    }
+  }, [hosted, size]);
+
+  const paused = !isFocused || !appActive;
+  useEffect(() => {
+    if (!hosted) return;
+    if (paused) hosted.pause();
+    else hosted.resume();
+  }, [hosted, paused]);
+
+  const send = hosted?.send;
 
   useEffect(() => {
     send?.(({ scene: stage }) => stage.setActiveIndex(activeIndex));
@@ -56,10 +154,16 @@ export function ScriptureStage({
     [send],
   );
 
+  const revealStyle = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+  }));
+
   return (
     <View style={[styles.fill, style]}>
       <GestureDetector gesture={pan}>
-        <Canvas {...canvas} style={styles.fill} />
+        <Animated.View style={[styles.fill, revealStyle]}>
+          <Canvas ref={canvasRef} onLayout={handleLayout} style={styles.fill} />
+        </Animated.View>
       </GestureDetector>
     </View>
   );

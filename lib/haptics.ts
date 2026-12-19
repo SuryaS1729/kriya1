@@ -1,33 +1,45 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
   Presets,
   Settings,
   HapticSupport,
+  RealtimeComposerStrategy,
   usePatternComposer,
+  useRealtimeComposer,
   type Pattern,
 } from 'react-native-pulsar';
+import { scheduleOnRN } from 'react-native-worklets';
 
 // Rich Pulsar patterns only render well on iPhones (Core Haptics) and on
 // Android devices reporting ADVANCED_SUPPORT (precise actuators +
 // composition primitives). Elsewhere they collapse into similar buzzes, so
 // those devices keep the tuned system haptics instead.
 function detectRichHaptics(): boolean {
+  if (Platform.OS === 'web') return false;
   if (Platform.OS === 'ios') return true;
   try {
     const level = Settings.getHapticsSupportLevel();
     if (__DEV__) {
       console.log(`[haptics] Pulsar support level: ${HapticSupport[level]} (${level})`);
     }
-    return level >= HapticSupport.ADVANCED_SUPPORT;
+    if (level >= HapticSupport.ADVANCED_SUPPORT) {
+      // Combine Envelope API (smooth continuous pull) with discrete primitives
+      // (crisp grain ticks & detents) on capable Android hardware.
+      Settings.setRealtimeComposerStrategy(
+        RealtimeComposerStrategy.ENVELOPE_WITH_DISCRETE_PRIMITIVES
+      );
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
 }
 
-/** Checked once at startup; also handy for forcing a path while testing. */
-export const RICH_HAPTICS = detectRichHaptics();
+/** Checked once at startup. */
+const RICH_HAPTICS = detectRichHaptics();
 
 /**
  * Success haptic for completing tasks, successful operations
@@ -58,23 +70,13 @@ export const errorHaptic = () => {
 };
 
 /**
- * Warning haptic for warnings, confirmations needed
- */
-export const warningHaptic = () => {
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-};
-
-/**
  * Medium impact haptic for significant interactions
  */
 export const mediumImpactHaptic = () => {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 };
 
-/**
- * Heavy impact haptic for major interactions
- */
-export const heavyImpactHaptic = () => {
+const heavyImpactHaptic = () => {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 };
 
@@ -83,13 +85,6 @@ export const heavyImpactHaptic = () => {
  */
 export const softImpactHaptic = () => {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
-};
-
-/**
- * Rigid impact haptic for firm interactions
- */
-export const rigidImpactHaptic = () => {
-  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
 };
 
 // ─── Pulsar: signature moments ─────────────────────────────────────
@@ -156,3 +151,106 @@ export const deleteHaptic = () => {
   // A single firm tap — still not the triple error buzz.
   else heavyImpactHaptic();
 };
+
+// ─── Onboarding: Partha-Sarathi gold-dust reveal ───────────────────
+// Tuned to particleRevealScene.ts (COMMIT_OMEGA = 2.65, FORMED = 0.88).
+// Release triggers a silky rising convergence swell with fine-grain sparks;
+// formation lands a crisp golden crystallization chime that settles cleanly
+// before WaveDotsLoader's first dot peaks at 210ms.
+const PARTICLE_COALESCE_PATTERN: Pattern = {
+  discretePattern: [
+    { time: 0, amplitude: 0.34, frequency: 0.44 },
+    { time: 115, amplitude: 0.24, frequency: 0.62 },
+    { time: 225, amplitude: 0.30, frequency: 0.74 },
+    { time: 325, amplitude: 0.38, frequency: 0.85 },
+  ],
+  continuousPattern: {
+    amplitude: [
+      { time: 0, value: 0.20 },
+      { time: 140, value: 0.36 },
+      { time: 280, value: 0.50 },
+      { time: 440, value: 0.04 },
+    ],
+    frequency: [
+      { time: 0, value: 0.34 },
+      { time: 260, value: 0.68 },
+      { time: 440, value: 0.88 },
+    ],
+  },
+};
+
+const PARTICLE_FORMED_PATTERN: Pattern = {
+  discretePattern: [
+    { time: 0, amplitude: 0.78, frequency: 0.60 },
+  ],
+  continuousPattern: {
+    amplitude: [
+      { time: 0, value: 0.28 },
+      { time: 80, value: 0.16 },
+      { time: 190, value: 0 },
+    ],
+    frequency: [
+      { time: 0, value: 0.58 },
+      { time: 190, value: 0.26 },
+    ],
+  },
+};
+
+/**
+ * Tactile choreography for the interactive "Partha-Sarathi" particle reveal.
+ * Uses Pulsar's worklet-safe RealtimeComposer + PatternComposer directly on
+ * the UI thread on rich devices (iOS Core Haptics / Android ADVANCED_SUPPORT),
+ * falling back cleanly to discrete system haptics elsewhere.
+ */
+export function useParticleRevealHaptics(enabled: boolean) {
+  const rich = enabled && RICH_HAPTICS;
+  const realtime = useRealtimeComposer();
+  const coalesce = usePatternComposer(rich ? PARTICLE_COALESCE_PATTERN : undefined);
+  const formed = usePatternComposer(rich ? PARTICLE_FORMED_PATTERN : undefined);
+
+  const stopAll = useCallback(() => {
+    'worklet';
+    if (!rich) return;
+    realtime.stop();
+    coalesce.stop();
+    formed.stop();
+  }, [rich, realtime, coalesce, formed]);
+
+  const playCommit = useCallback(() => {
+    'worklet';
+    if (rich) {
+      realtime.stop();
+      coalesce.play();
+    } else if (enabled) {
+      scheduleOnRN(softImpactHaptic);
+    }
+  }, [rich, enabled, realtime, coalesce]);
+
+  const playFormed = useCallback(() => {
+    if (!enabled) return;
+    if (rich) {
+      realtime.stop();
+      formed.play();
+    } else {
+      taskCompleteHaptic();
+    }
+  }, [rich, enabled, realtime, formed]);
+
+  useEffect(() => {
+    return () => {
+      if (rich) {
+        realtime.stop();
+        coalesce.stop();
+        formed.stop();
+      }
+    };
+  }, [rich, realtime, coalesce, formed]);
+
+  return {
+    rich,
+    realtime,
+    playCommit,
+    playFormed,
+    stopAll,
+  };
+}

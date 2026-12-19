@@ -49,10 +49,6 @@ export const TRANSLATION_LANGUAGE_LIST: TranslationLanguage[] = [
   TRANSLATION_LANGUAGES.te,
 ];
 
-export function isTranslationLanguageCode(code: string): code is TranslationLanguageCode {
-  return code in TRANSLATION_LANGUAGES;
-}
-
 interface TranslationEntry {
   chapter: number;
   verse: number;
@@ -74,10 +70,7 @@ function translationFileUrl(lang: TranslationLanguageCode): string {
 }
 
 async function ensureTranslationsDir(): Promise<void> {
-  const info = await FileSystem.getInfoAsync(TRANSLATIONS_DIR);
-  if (!info.exists) {
-    await FileSystem.makeDirectoryAsync(TRANSLATIONS_DIR, { intermediates: true });
-  }
+  await FileSystem.makeDirectoryAsync(TRANSLATIONS_DIR, { intermediates: true }).catch(() => {});
 }
 
 /** True if the language's JSON file exists locally. */
@@ -117,62 +110,34 @@ export async function downloadTranslation(lang: TranslationLanguageCode): Promis
 
   await ensureTranslationsDir();
   await FileSystem.writeAsStringAsync(filePathForLang(lang), raw);
+  putCachedEntries(lang, buildEntriesMap(parsed as TranslationEntry[]));
 }
 
 /** Remove a downloaded language's local file. Safe to call when absent. */
 export async function removeTranslation(lang: TranslationLanguageCode): Promise<void> {
   await FileSystem.deleteAsync(filePathForLang(lang), { idempotent: true });
+  cachedEntries.delete(lang);
 }
 
-// Per-language in-memory map: chapter.verse -> { translation, commentary, shloka }.
-// Kept so repeated reads across shlokas don't re-parse the JSON file every time.
+// Per-language in-memory LRU map (capped at 2 languages so switching doesn't
+// retain every language's full 701-verse commentary payload in JS heap).
 interface TranslationContent {
   translation: string | null;
   commentary: string | null;
   shloka: string | null;
 }
 
+const MAX_CACHED_LANGUAGES = 2;
 const cachedEntries = new Map<TranslationLanguageCode, Map<string, TranslationContent>>();
+const inFlightLoads = new Map<TranslationLanguageCode, Promise<Map<string, TranslationContent> | null>>();
 
 function cacheKey(chapter: number, verse: number): string {
   return `${chapter}.${verse}`;
 }
 
-/**
- * Load the local JSON for a language into memory. Returns null when the
- * language is not downloaded or the file is missing/corrupt.
- */
-async function loadLanguageFile(lang: TranslationLanguageCode): Promise<Map<string, TranslationContent> | null> {
-  const cached = cachedEntries.get(lang);
-  if (cached) return cached;
-
-  let raw: string;
-  try {
-    const info = await FileSystem.getInfoAsync(filePathForLang(lang));
-    if (!info.exists) return null;
-    raw = await FileSystem.readAsStringAsync(filePathForLang(lang));
-  } catch (err) {
-    console.warn(`[Translations] Failed to read local file for ${lang}:`, err);
-    return null;
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch (err) {
-    console.warn(`[Translations] Corrupt JSON for ${lang}:`, err);
-    cachedEntries.delete(lang);
-    return null;
-  }
-
-  if (!Array.isArray(parsed)) {
-    console.warn(`[Translations] Unexpected structure for ${lang}`);
-    cachedEntries.delete(lang);
-    return null;
-  }
-
+function buildEntriesMap(parsed: TranslationEntry[]): Map<string, TranslationContent> {
   const map = new Map<string, TranslationContent>();
-  for (const item of parsed as TranslationEntry[]) {
+  for (const item of parsed) {
     if (
       item &&
       typeof item.chapter === 'number' &&
@@ -194,9 +159,68 @@ async function loadLanguageFile(lang: TranslationLanguageCode): Promise<Map<stri
       });
     }
   }
-
-  cachedEntries.set(lang, map);
   return map;
+}
+
+function putCachedEntries(lang: TranslationLanguageCode, map: Map<string, TranslationContent>) {
+  cachedEntries.delete(lang);
+  cachedEntries.set(lang, map);
+  while (cachedEntries.size > MAX_CACHED_LANGUAGES) {
+    const oldest = cachedEntries.keys().next().value;
+    if (oldest !== undefined) cachedEntries.delete(oldest);
+  }
+}
+
+/**
+ * Load the local JSON for a language into memory (deduplicated across
+ * concurrent callers). Returns null when missing/corrupt.
+ */
+async function loadLanguageFile(lang: TranslationLanguageCode): Promise<Map<string, TranslationContent> | null> {
+  const cached = cachedEntries.get(lang);
+  if (cached) {
+    // Refresh LRU order.
+    cachedEntries.delete(lang);
+    cachedEntries.set(lang, cached);
+    return cached;
+  }
+
+  const inFlight = inFlightLoads.get(lang);
+  if (inFlight) return inFlight;
+
+  const loadPromise = (async (): Promise<Map<string, TranslationContent> | null> => {
+    let raw: string;
+    try {
+      raw = await FileSystem.readAsStringAsync(filePathForLang(lang));
+    } catch {
+      return null;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      console.warn(`[Translations] Corrupt JSON for ${lang}:`, err);
+      cachedEntries.delete(lang);
+      return null;
+    }
+
+    if (!Array.isArray(parsed)) {
+      console.warn(`[Translations] Unexpected structure for ${lang}`);
+      cachedEntries.delete(lang);
+      return null;
+    }
+
+    const map = buildEntriesMap(parsed as TranslationEntry[]);
+    putCachedEntries(lang, map);
+    return map;
+  })();
+
+  inFlightLoads.set(lang, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    inFlightLoads.delete(lang);
+  }
 }
 
 /**

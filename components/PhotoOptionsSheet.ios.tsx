@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Button, ConfirmationDialog, Host, Text } from '@expo/ui/swift-ui';
 
 import type { PhotoOptionsSheetProps } from './PhotoOptionsSheet';
@@ -8,6 +9,14 @@ const AFTER_DISMISS_MS = 400;
 
 /** iOS: native SwiftUI action sheet (confirmationDialog). */
 export function PhotoOptionsSheet({ visible, isDarkMode, onChange, onRemove, onDismiss }: PhotoOptionsSheetProps) {
+  const changeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (changeTimerRef.current) clearTimeout(changeTimerRef.current);
+    };
+  }, []);
+
   return (
     <Host colorScheme={isDarkMode ? 'dark' : 'light'} style={{ width: 0, height: 0 }}>
       <ConfirmationDialog
@@ -22,7 +31,16 @@ export function PhotoOptionsSheet({ visible, isDarkMode, onChange, onRemove, onD
           <Text>{''}</Text>
         </ConfirmationDialog.Trigger>
         <ConfirmationDialog.Actions>
-          <Button label="Change photo" onPress={() => setTimeout(onChange, AFTER_DISMISS_MS)} />
+          <Button
+            label="Change photo"
+            onPress={() => {
+              if (changeTimerRef.current) clearTimeout(changeTimerRef.current);
+              changeTimerRef.current = setTimeout(() => {
+                changeTimerRef.current = null;
+                onChange();
+              }, AFTER_DISMISS_MS);
+            }}
+          />
           <Button label="Remove photo" role="destructive" onPress={onRemove} />
           <Button label="Cancel" role="cancel" onPress={onDismiss} />
         </ConfirmationDialog.Actions>

@@ -1,9 +1,8 @@
 import type { ImageSourcePropType } from 'react-native';
 import { PUBLIC_ASSET_BASE_URL } from './publicAssetBaseUrl';
 
-export type ShareFormatId = 'story' | 'post';
-export type BackgroundType = 'image' | 'gradient';
-export type TextBoxPosition = 'top' | 'center' | 'bottom';
+type BackgroundType = 'image';
+type TextBoxPosition = 'top' | 'center' | 'bottom';
 
 type ShareBackgroundBase = {
   id: string;
@@ -23,12 +22,6 @@ export type ShareImageBackground = ShareBackgroundBase & {
   type: 'image';
   imageUrl: string;
 };
-
-export type ShareGradientBackground = ShareBackgroundBase & {
-  type: 'gradient';
-};
-
-export type ShareBackground = ShareImageBackground | ShareGradientBackground;
 
 const buildR2Url = (path: string) =>
   `${PUBLIC_ASSET_BASE_URL.replace(/\/$/, '')}/${path}`;
@@ -53,8 +46,6 @@ const DEFAULT_REMOTE_STYLE = {
   defaultBgOpacity: 0.3,
 } as const satisfies Omit<ShareBackgroundBase, 'id' | 'label' | 'type'>;
 
-// Default textbox/opacity values for the share UI (previously read off
-// SHARE_BACKGROUNDS[0]; now standalone since gradients are gone).
 export const DEFAULT_SHARE_TEXT_BOX_BG = DEFAULT_REMOTE_STYLE.textBoxBg;
 export const DEFAULT_SHARE_BG_OPACITY = DEFAULT_REMOTE_STYLE.defaultBgOpacity;
 
@@ -65,10 +56,6 @@ type RemoteBackgroundEntry = Partial<
 > & {
   id: string;
 };
-
-// Color/gradient backgrounds removed — share cards only use R2 pictures now.
-// Kept as an empty array so existing imports don't break.
-export const SHARE_BACKGROUNDS: ShareImageBackground[] = [];
 
 // Kept as a fallback so the UI still shows the classic remote set if the
 // index.json fetch fails (offline, R2 hiccup) — same ids it always shipped.
@@ -91,7 +78,7 @@ const FALLBACK_REMOTE_IDS = [
   'b16',
 ] as const;
 
-export const REMOTE_INDEX_URL = buildR2Url('backgrounds/index.json');
+const REMOTE_INDEX_URL = buildR2Url('backgrounds/index.json');
 
 const buildRemoteBackground = (id: string): ShareImageBackground =>
   imageBackground({
@@ -101,52 +88,66 @@ const buildRemoteBackground = (id: string): ShareImageBackground =>
     imageUrl: buildR2Url(`backgrounds/${id}.jpeg`),
   });
 
-const fallbackRemoteBackgrounds = (): ShareImageBackground[] =>
-  FALLBACK_REMOTE_IDS.map(buildRemoteBackground);
+const FALLBACK_BACKGROUNDS: ShareImageBackground[] = FALLBACK_REMOTE_IDS.map(buildRemoteBackground);
 
 let remoteBackgroundsCache: ShareImageBackground[] | null = null;
+let inFlightBackgrounds: Promise<ShareImageBackground[]> | null = null;
 
 function resolveRemoteBackgrounds(): ShareImageBackground[] {
-  return remoteBackgroundsCache ?? fallbackRemoteBackgrounds();
+  return remoteBackgroundsCache && remoteBackgroundsCache.length > 0
+    ? remoteBackgroundsCache
+    : FALLBACK_BACKGROUNDS;
 }
 
-// Fetches backgrounds/index.json from R2 once. Returns the R2 picture list
-// (or the fallback ids when R2 is unreachable). No gradient backgrounds.
+// Fetches backgrounds/index.json from R2 once per session (deduplicated).
+// Returns the R2 picture list, or the fallback ids when offline/unreachable.
 export async function loadRemoteBackgrounds(): Promise<ShareImageBackground[]> {
-  try {
-    const response = await fetch(REMOTE_INDEX_URL);
-    if (!response.ok) throw new Error(`R2 index.json: HTTP ${response.status}`);
-
-    const entries: RemoteBackgroundEntry[] = await response.json();
-    if (!Array.isArray(entries)) throw new Error('R2 index.json: expected an array');
-
-    const seen = new Set<string>();
-    const merged = entries.map((entry): ShareImageBackground => {
-      seen.add(entry.id);
-      return imageBackground({
-        id: entry.id,
-        label: entry.label ?? entry.id.toUpperCase(),
-        colors: entry.colors ?? DEFAULT_REMOTE_STYLE.colors,
-        textBoxBg: entry.textBoxBg ?? DEFAULT_REMOTE_STYLE.textBoxBg,
-        textBoxPosition: entry.textBoxPosition ?? DEFAULT_REMOTE_STYLE.textBoxPosition,
-        textColor: entry.textColor ?? DEFAULT_REMOTE_STYLE.textColor,
-        translationColor: entry.translationColor ?? DEFAULT_REMOTE_STYLE.translationColor,
-        refColor: entry.refColor ?? DEFAULT_REMOTE_STYLE.refColor,
-        brandingColor: entry.brandingColor ?? DEFAULT_REMOTE_STYLE.brandingColor,
-        defaultBgOpacity: entry.defaultBgOpacity ?? DEFAULT_REMOTE_STYLE.defaultBgOpacity,
-        imageUrl: buildR2Url(`backgrounds/${entry.id}.jpeg`),
-      });
-    });
-
-    // Replace the cache with whatever R2 actually lists — no stale ids left behind.
-    remoteBackgroundsCache = merged;
-    return merged.length > 0 ? merged : fallbackRemoteBackgrounds();
-  } catch (error) {
-    console.warn('[Share] Failed to load remote backgrounds index:', error);
-    // Cache a sentinel so a failed fetch doesn't retry on every render.
-    remoteBackgroundsCache = [];
-    return resolveRemoteBackgrounds();
+  if (remoteBackgroundsCache && remoteBackgroundsCache.length > 0) {
+    return remoteBackgroundsCache;
   }
+  if (inFlightBackgrounds) {
+    return inFlightBackgrounds;
+  }
+
+  inFlightBackgrounds = (async () => {
+    try {
+      const response = await fetch(REMOTE_INDEX_URL);
+      if (!response.ok) throw new Error(`R2 index.json: HTTP ${response.status}`);
+
+      const entries: RemoteBackgroundEntry[] = await response.json();
+      if (!Array.isArray(entries)) throw new Error('R2 index.json: expected an array');
+
+      const merged = entries.map((entry): ShareImageBackground =>
+        imageBackground({
+          id: entry.id,
+          label: entry.label ?? entry.id.toUpperCase(),
+          colors: entry.colors ?? DEFAULT_REMOTE_STYLE.colors,
+          textBoxBg: entry.textBoxBg ?? DEFAULT_REMOTE_STYLE.textBoxBg,
+          textBoxPosition: entry.textBoxPosition ?? DEFAULT_REMOTE_STYLE.textBoxPosition,
+          textColor: entry.textColor ?? DEFAULT_REMOTE_STYLE.textColor,
+          translationColor: entry.translationColor ?? DEFAULT_REMOTE_STYLE.translationColor,
+          refColor: entry.refColor ?? DEFAULT_REMOTE_STYLE.refColor,
+          brandingColor: entry.brandingColor ?? DEFAULT_REMOTE_STYLE.brandingColor,
+          defaultBgOpacity: entry.defaultBgOpacity ?? DEFAULT_REMOTE_STYLE.defaultBgOpacity,
+          imageUrl: buildR2Url(`backgrounds/${entry.id}.jpeg`),
+        })
+      );
+
+      if (merged.length > 0) {
+        remoteBackgroundsCache = merged;
+        return merged;
+      }
+      return FALLBACK_BACKGROUNDS;
+    } catch (error) {
+      if (__DEV__) console.warn('[Share] Failed to load remote backgrounds index:', error);
+      // Do not overwrite cache with [] — keep fallback usable and allow retry when back online.
+      return FALLBACK_BACKGROUNDS;
+    } finally {
+      inFlightBackgrounds = null;
+    }
+  })();
+
+  return inFlightBackgrounds;
 }
 
 // Synchronous accessor: R2 pictures only (fallback ids until
@@ -155,11 +156,11 @@ export function getShareBackgrounds(): ShareImageBackground[] {
   return resolveRemoteBackgrounds();
 }
 
-export type ShareBackgroundId = ShareBackground['id'];
+export type ShareBackgroundId = ShareImageBackground['id'];
 
 export function getShareBackground(id: ShareBackgroundId) {
   const backgrounds = getShareBackgrounds();
-  return backgrounds.find((background) => background.id === id) ?? backgrounds[0] ?? buildRemoteBackground('b01');
+  return backgrounds.find((background) => background.id === id) ?? backgrounds[0] ?? FALLBACK_BACKGROUNDS[0];
 }
 
 export function getShareBackgroundImageSource(background: ShareImageBackground): ImageSourcePropType {

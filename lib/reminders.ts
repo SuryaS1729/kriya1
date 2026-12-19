@@ -1,6 +1,8 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { getDb } from './db';
+import { startOfDayMs } from './date';
 
 export type TaskReminder = {
   id: number;
@@ -23,20 +25,37 @@ type Row = {
 /** Distinct from the daily "plan your day" reminder type (store.ts). */
 export const TASK_REMINDER_NOTIFICATION_TYPE = 'task_time_reminder';
 
-const ANDROID_CHANNEL_ID = 'kriyaNotificationChannel';
+export const ANDROID_CHANNEL_ID = 'kriyaNotificationChannel';
 
-export type AddReminderResult =
+let channelPromise: Promise<void> | null = null;
+
+/** Ensures the shared Android notification channel exists (cached once per session). */
+export function ensureAndroidNotificationChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return Promise.resolve();
+  if (!channelPromise) {
+    channelPromise = Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+      name: 'Kriya Daily Reminders',
+      importance: AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#FF231F7C',
+      showBadge: true,
+      enableLights: true,
+      enableVibrate: true,
+    })
+      .then(() => undefined)
+      .catch(() => {
+        channelPromise = null;
+      });
+  }
+  return channelPromise;
+}
+
+type AddReminderResult =
   | { ok: true; reminder: TaskReminder }
   | { ok: false; reason: 'no-task' | 'past' | 'duplicate' | 'permission' | 'error' };
 
 function toReminder(row: Row): TaskReminder {
   return { ...row };
-}
-
-function startOfDay(ms: number) {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
 }
 
 type ReminderTask = { id: number; title: string; day_key: number };
@@ -49,7 +68,7 @@ function reminderTask(taskId: number): ReminderTask | null {
       [taskId]
     );
     if (!row) return null;
-    const dayKey = row.day_key ? row.day_key : startOfDay(row.created_at);
+    const dayKey = row.day_key ? row.day_key : startOfDayMs(row.created_at);
     return { id: row.id, title: row.title, day_key: dayKey };
   } catch {
     return null;
@@ -57,7 +76,7 @@ function reminderTask(taskId: number): ReminderTask | null {
 }
 
 /** The exact moment a reminder fires: the task's day at hour:minute. */
-export function reminderDate(dayKey: number, hour: number, minute: number): Date {
+function reminderDate(dayKey: number, hour: number, minute: number): Date {
   const d = new Date(dayKey);
   d.setHours(hour, minute, 0, 0);
   return d;
@@ -72,8 +91,8 @@ export function getRemindersForTask(taskId: number): TaskReminder[] {
     const db = getDb();
     // Days before today can never fire again — keep them out of the UI.
     const rows = db.getAllSync<Row>(
-      'SELECT * FROM task_reminders WHERE task_id = ? AND day_key >= ? ORDER BY hour, minute, id',
-      [taskId, startOfDay(Date.now())]
+      'SELECT id, task_id, day_key, hour, minute, notification_id FROM task_reminders WHERE task_id = ? AND day_key >= ? ORDER BY hour, minute, id',
+      [taskId, startOfDayMs()]
     );
     return rows.map(toReminder);
   } catch {
@@ -85,11 +104,12 @@ export function getRemindersForTask(taskId: number): TaskReminder[] {
 function pruneExpiredReminders(): void {
   try {
     const db = getDb();
-    const cutoff = startOfDay(Date.now());
+    const cutoff = startOfDayMs();
     const stale = db.getAllSync<{ notification_id: string | null }>(
       'SELECT notification_id FROM task_reminders WHERE day_key < ?',
       [cutoff]
     );
+    if (stale.length === 0) return;
     db.runSync('DELETE FROM task_reminders WHERE day_key < ?', [cutoff]);
     stale.forEach(row => {
       void cancelNotification(row.notification_id);
@@ -99,48 +119,24 @@ function pruneExpiredReminders(): void {
   }
 }
 
-export function getAllTaskReminders(): TaskReminder[] {
+async function scheduleTaskNotification(
+  taskId: number,
+  taskTitle: string,
+  dayKey: number,
+  hour: number,
+  minute: number
+): Promise<string | null> {
   try {
-    const db = getDb();
-    const rows = db.getAllSync<Row>(
-      'SELECT * FROM task_reminders ORDER BY day_key, hour, minute, id'
-    );
-    return rows.map(toReminder);
-  } catch {
-    return [];
-  }
-}
-
-async function scheduleReminder(row: TaskReminder): Promise<string | null> {
-  try {
-    const task = reminderTask(row.task_id);
-    if (!task) return null;
-
-    const date = reminderDate(row.day_key, row.hour, row.minute);
+    const date = reminderDate(dayKey, hour, minute);
     if (date.getTime() <= Date.now()) return null;
 
-    const { status } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted') return null;
-
-    if (Platform.OS === 'android') {
-      // Same channel store.ts creates for the daily nudge — reminders must
-      // land on it even when the user has never enabled the daily reminder.
-      await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-        name: 'Kriya Daily Reminders',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#FF231F7C',
-        showBadge: true,
-        enableLights: true,
-        enableVibrate: true,
-      });
-    }
+    await ensureAndroidNotificationChannel();
 
     return await Notifications.scheduleNotificationAsync({
       content: {
-        title: task.title,
+        title: taskTitle,
         body: "It's time for this task.",
-        data: { type: TASK_REMINDER_NOTIFICATION_TYPE, taskId: row.task_id },
+        data: { type: TASK_REMINDER_NOTIFICATION_TYPE, taskId },
         sound: true,
         ...(Platform.OS === 'android' && {
           color: '#1e40afff',
@@ -189,29 +185,27 @@ export async function addTaskReminder(
     }
     if (status !== 'granted') return { ok: false, reason: 'permission' };
 
-    const db = getDb();
-    const result = db.runSync(
-      'INSERT INTO task_reminders (task_id, day_key, hour, minute, notification_id) VALUES (?, ?, ?, ?, NULL)',
-      [taskId, task.day_key, hour, minute]
-    );
-
-    const inserted = db.getFirstSync<Row>('SELECT * FROM task_reminders WHERE id = ?', [
-      result.lastInsertRowId,
-    ]);
-    if (!inserted) return { ok: false, reason: 'error' };
-
-    const notificationId = await scheduleReminder(inserted);
+    const notificationId = await scheduleTaskNotification(taskId, task.title, task.day_key, hour, minute);
     if (!notificationId) {
-      db.runSync('DELETE FROM task_reminders WHERE id = ?', [inserted.id]);
       return { ok: false, reason: 'error' };
     }
 
-    db.runSync('UPDATE task_reminders SET notification_id = ? WHERE id = ?', [
-      notificationId,
-      inserted.id,
-    ]);
+    const db = getDb();
+    const result = db.runSync(
+      'INSERT INTO task_reminders (task_id, day_key, hour, minute, notification_id) VALUES (?, ?, ?, ?, ?)',
+      [taskId, task.day_key, hour, minute, notificationId]
+    );
 
-    return { ok: true, reminder: { ...inserted, notification_id: notificationId } };
+    const reminder: TaskReminder = {
+      id: result.lastInsertRowId,
+      task_id: taskId,
+      day_key: task.day_key,
+      hour,
+      minute,
+      notification_id: notificationId,
+    };
+
+    return { ok: true, reminder };
   } catch {
     return { ok: false, reason: 'error' };
   }
@@ -220,7 +214,10 @@ export async function addTaskReminder(
 export async function removeTaskReminder(reminderId: number): Promise<void> {
   try {
     const db = getDb();
-    const row = db.getFirstSync<Row>('SELECT * FROM task_reminders WHERE id = ?', [reminderId]);
+    const row = db.getFirstSync<Row>(
+      'SELECT id, task_id, day_key, hour, minute, notification_id FROM task_reminders WHERE id = ?',
+      [reminderId]
+    );
     if (!row) return;
     db.runSync('DELETE FROM task_reminders WHERE id = ?', [reminderId]);
     await cancelNotification(row.notification_id);
@@ -237,6 +234,7 @@ export function removeRemindersForTask(taskId: number): void {
       'SELECT notification_id FROM task_reminders WHERE task_id = ?',
       [taskId]
     );
+    if (rows.length === 0) return;
     db.runSync('DELETE FROM task_reminders WHERE task_id = ?', [taskId]);
     rows.forEach(row => {
       void cancelNotification(row.notification_id);
@@ -247,23 +245,46 @@ export function removeRemindersForTask(taskId: number): void {
 }
 
 /**
- * Re-arms every stored reminder. Store code cancels *all* scheduled
- * notifications in a few places (daily nudge reschedule, permission failures),
- * so those call sites invoke this afterwards to bring task reminders back.
+ * Re-arms every stored reminder in one batched pass (single JOIN query, single
+ * permission/channel check, single SQLite transaction).
  */
 export async function rescheduleTaskReminders(): Promise<void> {
   try {
     pruneExpiredReminders();
-    const rows = getAllTaskReminders();
+    const db = getDb();
+    const rows = db.getAllSync<Row & { task_title: string }>(
+      `SELECT r.id, r.task_id, r.day_key, r.hour, r.minute, r.notification_id, t.title AS task_title
+       FROM task_reminders r
+       INNER JOIN tasks t ON t.id = r.task_id
+       ORDER BY r.day_key, r.hour, r.minute, r.id`
+    );
+    if (rows.length === 0) return;
+
+    const { status } = await Notifications.getPermissionsAsync();
+    const granted = status === 'granted';
+    if (granted) {
+      await ensureAndroidNotificationChannel();
+    }
+
+    const updates: [string | null, number][] = [];
     for (const row of rows) {
       await cancelNotification(row.notification_id);
-      const notificationId = await scheduleReminder(row);
-      const db = getDb();
-      db.runSync('UPDATE task_reminders SET notification_id = ? WHERE id = ?', [
-        notificationId,
-        row.id,
-      ]);
+      const notificationId = granted
+        ? await scheduleTaskNotification(row.task_id, row.task_title, row.day_key, row.hour, row.minute)
+        : null;
+      updates.push([notificationId, row.id]);
     }
+
+    db.withTransactionSync(() => {
+      const stmt = db.prepareSync('UPDATE task_reminders SET notification_id = ? WHERE id = ?');
+      try {
+        for (const [notificationId, id] of updates) {
+          stmt.executeSync([notificationId, id]);
+        }
+      } finally {
+        stmt.finalizeSync();
+      }
+    });
   } catch {
     // Leave rows untouched; the next focus/refresh retries.
   }

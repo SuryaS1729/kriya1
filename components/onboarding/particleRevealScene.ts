@@ -721,6 +721,8 @@ export async function createParticleRevealScene(
     }
   }
 
+  const clearValue = { r: 0, g: 0, b: 0, a: 0 };
+
   function frame(f: Frame) {
     const dt = Math.min(f.dt, 1 / 20);
     elapsedSec += dt;
@@ -813,7 +815,7 @@ export async function createParticleRevealScene(
     const pass = f.encoder.beginRenderPass({
       colorAttachments: {
         view: surface.view(f),
-        clearValue: { r: 0, g: 0, b: 0, a: 0 },
+        clearValue,
         loadOp: 'clear',
         storeOp: 'store',
       },
@@ -839,6 +841,8 @@ export async function createParticleRevealScene(
 
   function destroy() {
     paintingTex.destroy();
+    layoutUniform.buffer.destroy();
+    frameUniform.buffer.destroy();
   }
 
   return {

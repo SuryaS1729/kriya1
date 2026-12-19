@@ -2,9 +2,11 @@ import { memo, useEffect, useState, useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, Modal, Platform, Linking, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useKriya } from '../lib/store';
 import { SCRIPTURES } from '../lib/scriptures';
+import { warmScriptureStage } from '../components/scriptures/scriptureWarmup';
 import { OmMark } from '../components/OmMark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { useIsScreenFocused } from '../lib/useIsScreenFocused';
 import Feather from "@react-native-vector-icons/feather/static";
 import { Image } from 'expo-image';
 import BlurBackground from '@/components/BlurBackground';
@@ -35,7 +37,6 @@ import {
   downloadTranslation,
   removeTranslation,
   isTranslationDownloaded,
-  invalidateTranslationCache,
   type TranslationLanguageCode,
 } from '../lib/translationService';
 import { pickProfilePhoto, removeProfilePhoto, useProfilePhotoUri } from '../lib/profilePhoto';
@@ -43,7 +44,6 @@ import {
   GITA,
   getTextMeta,
   getTextSections,
-  getTextVerseAt,
   locateIndex,
   type TextSection,
   type TextSlug,
@@ -202,21 +202,24 @@ function TranslationSettings() {
   const [pendingRemove, setPendingRemove] = useState<TranslationLanguageCode | null>(null);
   const [localDownloaded, setLocalDownloaded] = useState<Set<string>>(new Set());
 
-  // Sync the row "Downloaded" state with the persisted store list + actual
-  // files on disk (files may have been evicted by the OS between launches).
+  // Check files on disk in parallel once on mount (files may have been evicted
+  // between launches); subsequent download/remove calls update localDownloaded directly.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const actual: string[] = [];
-      for (const lang of TRANSLATION_LANGUAGE_LIST) {
-        if (await isTranslationDownloaded(lang.code)) actual.push(lang.code);
+      const checks = await Promise.all(
+        TRANSLATION_LANGUAGE_LIST.map(async (lang) =>
+          (await isTranslationDownloaded(lang.code)) ? lang.code : null
+        )
+      );
+      if (!cancelled) {
+        setLocalDownloaded(new Set(checks.filter((c): c is TranslationLanguageCode => c !== null)));
       }
-      if (!cancelled) setLocalDownloaded(new Set(actual));
     })();
     return () => {
       cancelled = true;
     };
-  }, [downloadedTranslations]);
+  }, []);
 
   const handleDownload = async (code: TranslationLanguageCode) => {
     if (busyLang) return;
@@ -224,7 +227,6 @@ function TranslationSettings() {
     setBusyLang(code);
     try {
       await downloadTranslation(code);
-      invalidateTranslationCache(code);
       const next = Array.from(new Set([...downloadedTranslations, code]));
       setDownloadedTranslations(next);
       setLocalDownloaded(prev => new Set(prev).add(code));
@@ -255,7 +257,6 @@ function TranslationSettings() {
     setBusyLang(code);
     try {
       await removeTranslation(code);
-      invalidateTranslationCache(code);
       const next = downloadedTranslations.filter(l => l !== code);
       setDownloadedTranslations(next);
       setLocalDownloaded(prev => {
@@ -306,7 +307,7 @@ function TranslationSettings() {
   };
 
   return (
-    <View style={[styles.section, !isDarkMode && styles.lightSection]}>
+    <View style={styles.section}>
       <Text style={[styles.sectionTitle, !isDarkMode && styles.lightText]}>Languages</Text>
 
       <View style={styles.translationPillsWrap}>
@@ -412,15 +413,11 @@ function NotificationSettings() {
 
   const [showTimePicker, setShowTimePicker] = useState(false);
   const reducedMotion = useReducedMotion();
-  const [selectedTime, setSelectedTime] = useState(new Date());
-
-  // Initialize selectedTime with current reminder time
-  useEffect(() => {
-    const newTime = new Date();
-    newTime.setHours(reminderTime.hour, reminderTime.minute, 0, 0);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- must sync the picker's draft value whenever the persisted reminder time changes; the picker otherwise keeps a stale date.
-    setSelectedTime(newTime);
-  }, [reminderTime]);
+  const [selectedTime, setSelectedTime] = useState(() => {
+    const t = new Date();
+    t.setHours(reminderTime.hour, reminderTime.minute, 0, 0);
+    return t;
+  });
 
   const saveReminderTime = async (date: Date) => {
     const hours = date.getHours();
@@ -508,7 +505,7 @@ function NotificationSettings() {
   };
 
   return (
-    <View style={[styles.section, !isDarkMode && styles.lightSection]}>
+    <View style={styles.section}>
       <Text style={[styles.sectionTitle, !isDarkMode && styles.lightText]}>Reminders</Text>
 
       <View style={styles.notificationSettings}>
@@ -655,7 +652,7 @@ function SupportLink() {
   const accent = isDarkMode ? '#e0a96d' : '#b25e00';
 
   return (
-    <View style={[styles.section, !isDarkMode && styles.lightSection]}>
+    <View style={styles.section}>
       <Text style={[styles.sectionTitle, !isDarkMode && styles.lightText]}>Contribute</Text>
       <PressableScale
         style={[styles.supportCard, !isDarkMode && styles.lightSupportCard]}
@@ -683,12 +680,12 @@ function SupportLink() {
  * the home screen shows (store.currentShloka), so the two can never disagree.
  * `index` is 0-based, i.e. the number of verses already passed.
  */
-type Journey = { slug: TextSlug; index: number; sections: TextSection[] };
+type Journey = { slug: TextSlug; index: number; label: string; sections: TextSection[] };
 
 // Journey Component (progress through the text linked to tasks)
 const GitaProgress = memo(function GitaProgress({ journey }: { journey: Journey }) {
   const isDarkMode = useKriya(s => s.isDarkMode);
-  const { slug, index, sections } = journey;
+  const { slug, index, label, sections } = journey;
   const meta = getTextMeta(slug);
 
   const totalShlokas = sections.reduce((sum, sec) => sum + sec.n, 0);
@@ -702,7 +699,7 @@ const GitaProgress = memo(function GitaProgress({ journey }: { journey: Journey 
   // Gita keeps its wording; other texts show their own reference.
   const subtitle = isGita
     ? `Chapter ${section?.id ?? 1}, Verse ${currentVerse}`
-    : (getTextVerseAt(slug, index)?.label ?? '');
+    : label;
 
   // Tasks left to finish the current section, counting the verse you're on.
   const tasksToChapterEnd = section ? section.n - currentVerse + 1 : 0;
@@ -726,7 +723,7 @@ const GitaProgress = memo(function GitaProgress({ journey }: { journey: Journey 
         </View>
       </View>
 
-      <View style={[styles.progressContainer, !isDarkMode && styles.lightProgressContainer]}>
+      <View style={styles.progressContainer}>
         <View style={[styles.progressBar, !isDarkMode && styles.lightProgressBar]}>
           <View
             style={[
@@ -769,6 +766,7 @@ const HEART_PATH =
   'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
 
 function PulsingHeart() {
+  const isFocused = useIsScreenFocused();
   const reducedMotion = useReducedMotion();
   const pulse = useSharedValue(0);
 
@@ -777,13 +775,17 @@ function PulsingHeart() {
       pulse.value = 0.5;
       return;
     }
+    if (!isFocused) {
+      cancelAnimation(pulse);
+      return;
+    }
     pulse.value = withRepeat(
       withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
       -1,
       true,
     );
     return () => cancelAnimation(pulse);
-  }, [reducedMotion, pulse]);
+  }, [isFocused, reducedMotion, pulse]);
 
   const glowStyle = useAnimatedStyle(() => ({
     opacity: 0.45 + pulse.value * 0.55,
@@ -928,22 +930,29 @@ function Footer() {
 }
 
 
+const SCRIPTURE_MODELS = SCRIPTURES.map((s) => s.model);
+
 export default function History() {
   const isDarkMode = useKriya(s => s.isDarkMode);
   const toggleDarkMode = useKriya(s => s.toggleDarkMode);
-  const currentShloka = useKriya(s => s.currentShloka);
-  const linkedText = useKriya(s => s.linkedText);
+  const shlokaSnapshot = useKriya(s => s.shlokaSnapshot);
   const libraryVersion = useKriya(s => s.libraryVersion);
 
-  // Read once per visit (and when the linked text changes). Nothing here
-  // writes to the store while rendering.
-  // linkedText/libraryVersion are read so this recomputes after switching
-  // the linked text or after a text update.
+  // Pre-warm the WebGPU device, .glb models, and compiled shader pipelines
+  // shortly after My Journey opens so tapping "Explore Scriptures" renders on frame 1.
+  useEffect(() => {
+    const linkedIdx = SCRIPTURES.findIndex((s) => s.slug === shlokaSnapshot.slug);
+    const timer = setTimeout(() => {
+      warmScriptureStage(SCRIPTURE_MODELS, linkedIdx < 0 ? 0 : linkedIdx);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [shlokaSnapshot.slug]);
+
   const journey = useMemo<Journey>(() => {
-    const { slug, index } = currentShloka();
-    const sections = linkedText && libraryVersion >= 0 ? getTextSections(slug) : [];
-    return { slug, index, sections };
-  }, [currentShloka, linkedText, libraryVersion]);
+    const { slug, index, data } = shlokaSnapshot;
+    const sections = libraryVersion >= 0 ? getTextSections(slug) : [];
+    return { slug, index, label: data?.label ?? '', sections };
+  }, [shlokaSnapshot, libraryVersion]);
 
   return (
     <View style={[styles.container, !isDarkMode && styles.lightContainer]}>
@@ -1146,8 +1155,6 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 30,
   },
-  lightSection: {
-  },
   sectionTitle: {
     color: '#fff',
     fontSize: 18,
@@ -1183,13 +1190,6 @@ const styles = StyleSheet.create({
   settingDescription: {
     fontSize: 12,
     color: '#9ca3af',
-  },
-  recitationHint: {
-    fontSize: 12,
-    color: '#9ca3af',
-    marginBottom: 12,
-    marginTop: -8,
-    fontStyle: 'italic',
   },
   exploreCard: {
     marginBottom: 30,
@@ -1443,8 +1443,6 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     marginBottom: 20,
-  },
-  lightProgressContainer: {
   },
   progressBar: {
     height: 8,

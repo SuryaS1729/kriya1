@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -37,7 +37,6 @@ import Animated, {
   Keyframe,
   ReduceMotion,
 } from 'react-native-reanimated';
-import { useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mediumImpactHaptic, selectionHaptic, deleteHaptic, buttonPressHaptic } from '../lib/haptics';
@@ -48,6 +47,8 @@ import { PressableScale } from 'pressto';
 // Create animated Feather component
 const AnimatedFeather = Animated.createAnimatedComponent(Feather);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const tasksTodayKeyExtractor = (t: Task) => String(t.id);
 
 // Rows reflow when completed/deleted, but never fade in on mount (FlatList
 // recycles rows, so `entering` would replay on scroll). Module scope so the
@@ -131,16 +132,17 @@ export default function Add() {
   const rotationValue = useSharedValue(0);
 
   const tasksToday = useKriya(s => s.tasksToday);
-  const addTaskForDay = useKriya(s => s.addTaskForDay);
+  const addTasksForDay = useKriya(s => s.addTasksForDay);
   const refresh = useKriya(s => s.refresh);
   const isDarkMode = useKriya(s => s.isDarkMode);
   const todayKey = useKriya(s => s.todayKey);
-  const paramDayKey = normalizeDayKey(params.dayKey) ?? todayKey();
-  const isTodayScreen = paramDayKey === todayKey();
+  const today = todayKey();
+  const paramDayKey = normalizeDayKey(params.dayKey) ?? today;
+  const isTodayScreen = paramDayKey === today;
 
   // Compute tomorrow's key
   const tomorrowKey = (() => {
-    const d = new Date(todayKey());
+    const d = new Date(today);
     d.setDate(d.getDate() + 1);
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   })();
@@ -151,7 +153,7 @@ export default function Add() {
     : (isTodayScreen && isCustom && customDayKey != null)
       ? customDayKey
       : paramDayKey;
-  const isActiveToday = activeDayKey === todayKey();
+  const isActiveToday = activeDayKey === today;
   const visibleTasks = isActiveToday ? tasksToday : dayTasks;
   const dateLabel = formatDateLabel(activeDayKey);
   const summaryLabel = `${visibleTasks.length} total, ${getRemainingCount(visibleTasks)} remaining`;
@@ -176,13 +178,6 @@ export default function Add() {
 
     setDayTasks(getTasksForDay(activeDayKey));
   }, [isActiveToday, refresh, activeDayKey]);
-
-  useEffect(() => {
-    // Defer so the state update happens outside the effect body (React
-    // Compiler flags synchronous setState from effects).
-    const timer = setTimeout(refreshSelectedDayTasks, 0);
-    return () => clearTimeout(timer);
-  }, [refreshSelectedDayTasks]);
 
   // One-time "hold for details" hint: show until dismissed or user has
   // opened task details a few times.
@@ -280,14 +275,15 @@ export default function Add() {
     }, [refreshSelectedDayTasks])
   );
 
-  // Animate rotation when text changes
+  // Animate rotation only when input transitions between empty and non-empty.
+  const hasText = text.length > 0;
   useEffect(() => {
-    rotationValue.value = withSpring(text.length > 0 ? 1 : 0, {
+    rotationValue.value = withSpring(hasText ? 1 : 0, {
       damping: 9,
       stiffness: 300,
       mass: 0.3
     });
-  }, [text, rotationValue]);
+  }, [hasText, rotationValue]);
 
   // Animated style for rotation
   const animatedIconStyle = useAnimatedStyle(() => {
@@ -302,13 +298,17 @@ export default function Add() {
     };
   });
 
-  const addAndStay=()=> {
-    mediumImpactHaptic(); // More reliable haptic
-
-    // Editing mode: the arrow saves the edit instead of adding.
+  const commitTasks = (closeWhenEmpty: boolean) => {
+    // Editing mode: submit saves the edit; empty text cancels if submitted via keyboard.
     if (editingId != null) {
       const title = text.trim();
-      if (title.length === 0) return;
+      if (title.length === 0) {
+        if (closeWhenEmpty) {
+          setEditingId(null);
+          setText('');
+        }
+        return;
+      }
       updateTaskTitle(editingId, title);
       setEditingId(null);
       setText('');
@@ -320,9 +320,12 @@ export default function Add() {
     }
 
     const tasks = splitInputIntoTasks(text);
-    if (tasks.length === 0) return;
+    if (tasks.length === 0) {
+      if (closeWhenEmpty) doneAndClose();
+      return;
+    }
 
-    tasks.forEach((task) => addTaskForDay(task, activeDayKey));
+    addTasksForDay(tasks, activeDayKey);
     if (!isActiveToday) {
       setDayTasks(getTasksForDay(activeDayKey));
     }
@@ -330,41 +333,16 @@ export default function Add() {
     setTimeout(() => {
       inputRef.current?.focus();
     }, 0);
-  }
+  };
+
+  const addAndStay = () => {
+    mediumImpactHaptic();
+    commitTasks(false);
+  };
+
   function addAndStayOrGoHome() {
-  // Editing mode: submit saves the edit; empty text cancels it.
-  if (editingId != null) {
-    const title = text.trim();
-    if (title.length === 0) {
-      setEditingId(null);
-      setText('');
-      return;
-    }
-    updateTaskTitle(editingId, title);
-    setEditingId(null);
-    setText('');
-    refreshSelectedDayTasks();
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 0);
-    return;
+    commitTasks(true);
   }
-  const tasks = splitInputIntoTasks(text);
-  if (tasks.length === 0) {
-    // If empty, go back to homescreen
-    doneAndClose();
-    return;
-  }
-  // If not empty, add task and stay
-  tasks.forEach((task) => addTaskForDay(task, activeDayKey));
-  if (!isActiveToday) {
-    setDayTasks(getTasksForDay(activeDayKey));
-  }
-  setText('');
-  setTimeout(() => {
-    inputRef.current?.focus();
-  }, 0);
-}
   
   function doneAndClose() {
     Keyboard.dismiss();
@@ -469,12 +447,13 @@ export default function Add() {
         )}
       </View>
       <Text style={[
-        styles.title, 
-        { color: item.completed 
-          ? (isDarkMode ? '#94a3b8' : '#94a3b8')  // Same gray for completed tasks
-          : (isDarkMode ? '#f9fafb' : '#111827')   // Different colors for active tasks
+        styles.title,
+        {
+          color: item.completed
+            ? '#94a3b8'
+            : (isDarkMode ? '#f9fafb' : '#111827'),
         },
-        item.completed && { textDecorationLine: 'line-through' }
+        item.completed && { textDecorationLine: 'line-through' },
       ]} numberOfLines={2}>
         {item.title}
       </Text>
@@ -514,6 +493,13 @@ export default function Add() {
         />
       </Pressable>
     </Pressable>
+  );
+
+  const renderSeparator = useMemo(
+    () => function TaskSeparator() {
+      return <View style={[styles.sep, { backgroundColor: isDarkMode ? '#1a2535ff' : '#f1f5f9' }]} />;
+    },
+    [isDarkMode]
   );
 
   return (
@@ -559,17 +545,16 @@ export default function Add() {
           <Animated.FlatList
             data={orderedTasks}
             itemLayoutAnimation={ROW_REFLOW}
-            keyExtractor={t => String(t.id)}
+            keyExtractor={tasksTodayKeyExtractor}
             renderItem={renderItem}
-            ItemSeparatorComponent={() => <View style={[styles.sep, { backgroundColor: isDarkMode ? '#1a2535ff' : '#f1f5f9' }]} />}
-            ListEmptyComponent={() => (
+            ItemSeparatorComponent={renderSeparator}
+            ListEmptyComponent={
               <View style={styles.emptyState}>
-                {/* <Feather name="sun" size={48} color={isDarkMode ? "#6b7280" : "#cbd5e1"} /> */}
                 <Text style={[
                   styles.emptyStateTitle,
                   { color: isDarkMode ? '#9ca3af' : '#64748b' }
                 ]}>It's a Fresh Start</Text>
-                <View style={{ height: 16 }}></View>
+                <View style={{ height: 16 }} />
                 <Text style={[
                   styles.emptyStateSubtitle,
                   { color: isDarkMode ? '#6b7280' : '#94a3b8' }
@@ -577,7 +562,7 @@ export default function Add() {
                   {isActiveToday ? 'add your tasks for today!' : isTomorrow ? 'add your tasks for tomorrow!' : 'add your tasks for this date!'}
                 </Text>
               </View>
-            )}
+            }
             contentContainerStyle={{  
               flexGrow: 1,
               padding: 12,  
@@ -713,7 +698,7 @@ export default function Add() {
                   mode="date"
                   display="spinner"
                   onValueChange={handleCustomValueChange}
-                  minimumDate={new Date(todayKey())}
+                  minimumDate={new Date(today)}
                   style={styles.iosDatePicker}
                   themeVariant={isDarkMode ? 'dark' : 'light'}
                   accentColor={isDarkMode ? '#5a7d84' : '#8ea0b5'}
@@ -724,7 +709,7 @@ export default function Add() {
                 value={customDayKey != null ? new Date(customDayKey) : new Date(tomorrowKey)}
                 onValueChange={handleCustomValueChange}
                 onDismiss={handleCustomDismiss}
-                minimumDate={new Date(todayKey())}
+                minimumDate={new Date(today)}
                 accentColor={isDarkMode ? '#5a7d84' : '#8ea0b5'}
                 dark={isDarkMode}
               />
@@ -892,8 +877,6 @@ const styles = StyleSheet.create({
     fontFamily:"Source Serif Pro",
     fontWeight:"300",
     fontStyle:"normal" },
-  done: { opacity: 0.6, textDecorationLine: 'line-through',    color: '#94a3b8', 
- },
   deleteButton: {
     width: 24,
     height: 24,
@@ -977,16 +960,6 @@ const styles = StyleSheet.create({
     color:"#111827",
 
   },
-  // addBtn: {
-  //   alignSelf: 'flex-end',
-  //   marginTop: 8,
-  //   backgroundColor: '#111827',
-  //   paddingHorizontal: 14,
-  //   paddingVertical: 10,
-  //   borderRadius: 10,
-  // },
-  addBtnText: { color: 'white', fontSize: 16, fontWeight: '600' },
-  link: { color: '#2563eb', fontSize: 16 },
   helpButton: {
     padding: 4,
     alignItems: 'center',
@@ -1075,12 +1048,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
 
   },
-   tasksList: {
-    flexGrow: 1,
-    padding: 10,
-    
-
-  },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
@@ -1130,11 +1097,6 @@ const styles = StyleSheet.create({
   },
   datePillText: {
     fontSize: 13,
-  },
-  customDateText: {
-    paddingHorizontal: 16,
-    textAlign: 'right',
-    fontSize: 12,
   },
   iosDatePickerCard: {
     marginHorizontal: 16,

@@ -73,6 +73,15 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
     transform: [{ translateY: chevronTranslateY.get() }],
   }));
 
+  const beginTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exitingRef = React.useRef(false);
+
+  React.useEffect(() => {
+    return () => {
+      if (beginTimerRef.current) clearTimeout(beginTimerRef.current);
+    };
+  }, []);
+
   React.useEffect(() => {
     // Reduced motion: no looping shimmer — the static button stands alone.
     if (reducedMotion) return;
@@ -88,7 +97,10 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
       );
     }, SHIMMER_START_DELAY);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(shimmerTranslateX);
+    };
   }, [shimmerTranslateX, reducedMotion]);
 
   // ─── Animated styles ───────────────────────────────────────────
@@ -115,6 +127,8 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
 
   // ─── Handle "Begin the Journey" ────────────────────────────────
   const handleBegin = () => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
     beginJourneyHaptic();
 
     // Reduced motion: keep the opacity state change, drop all translation.
@@ -122,7 +136,7 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
       titleOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
       subtitleOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
       cardOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
-      setTimeout(onBegin, REDUCED_EXIT_FADE_DURATION);
+      beginTimerRef.current = setTimeout(onBegin, REDUCED_EXIT_FADE_DURATION);
       return;
     }
 
@@ -134,7 +148,7 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
     cardTranslateY.set(withTiming(300, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
     cardOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
 
-    setTimeout(onBegin, EXIT_SLIDE_DURATION);
+    beginTimerRef.current = setTimeout(onBegin, EXIT_SLIDE_DURATION);
   };
 
   return (
@@ -324,8 +338,5 @@ const styles = StyleSheet.create({
 
     fontFamily: 'Space Mono',
 
-  },
-  lotusIcon: {
-    fontSize: 20,
   },
 });

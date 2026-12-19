@@ -6,7 +6,7 @@
 // screen (home card, detail, reader, share, bookmarks) reads them synchronously
 // exactly like the Gita, and they keep working offline.
 
-import { getDb } from './db';
+import { getDb, onDbChange } from './db';
 import { isDbReady } from './dbReady';
 import { PUBLIC_ASSET_BASE_URL } from './publicAssetBaseUrl';
 import {
@@ -85,6 +85,8 @@ function ensureTables() {
       translation TEXT NOT NULL,
       PRIMARY KEY (slug, idx)
     );
+    CREATE INDEX IF NOT EXISTS idx_library_verses_slug_section
+      ON library_verses(slug, section, idx);
   `);
   tablesReady = true;
 }
@@ -104,9 +106,20 @@ function isLibraryFile(x: unknown, slug: string): x is LibraryFile {
     && d.verses.every(v => typeof v.shloka === 'string' && typeof v.label === 'string');
 }
 
-// Per-text caches; cleared when a text is (re)downloaded.
+// Per-text caches; cleared when a text is (re)downloaded or DB is reopened.
 const sectionCache = new Map<TextSlug, TextSection[]>();
 const totalCache = new Map<TextSlug, number>();
+const inFlightDownloads = new Map<TextSlug, Promise<void>>();
+let cachedGitaDefaultSections: TextSection[] | null = null;
+let cachedGitaNamedSections: { names: string[]; sections: TextSection[] } | null = null;
+
+onDbChange(() => {
+  tablesReady = false;
+  sectionCache.clear();
+  totalCache.clear();
+  cachedGitaDefaultSections = null;
+  cachedGitaNamedSections = null;
+});
 
 function clearCaches(slug: TextSlug) {
   sectionCache.delete(slug);
@@ -132,34 +145,51 @@ export async function downloadText(slug: TextSlug): Promise<void> {
   const meta = getTextMeta(slug);
   if (slug === GITA || !meta.file) return;
 
-  const res = await fetch(`${PUBLIC_ASSET_BASE_URL}/texts/${meta.file}`);
-  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status}) for ${meta.title}.`);
-  const parsed: unknown = await res.json();
-  if (!isLibraryFile(parsed, slug)) throw new Error(`${meta.title} file is not valid.`);
+  const existing = inFlightDownloads.get(slug);
+  if (existing) return existing;
 
-  // Verses are stored in section order so idx is the global reading order.
-  const order = new Map(parsed.sections.map((s, i) => [s.id, i]));
-  const verses = [...parsed.verses].sort(
-    (a, b) => (order.get(a.section) ?? 0) - (order.get(b.section) ?? 0) || a.verse - b.verse
-  );
+  const promise = (async () => {
+    const res = await fetch(`${PUBLIC_ASSET_BASE_URL}/texts/${meta.file}`);
+    if (!res.ok) throw new Error(`Download failed (HTTP ${res.status}) for ${meta.title}.`);
+    const parsed: unknown = await res.json();
+    if (!isLibraryFile(parsed, slug)) throw new Error(`${meta.title} file is not valid.`);
 
-  ensureTables();
-  const db = getDb();
-  db.withTransactionSync(() => {
-    db.runSync('DELETE FROM library_verses WHERE slug = ?', [slug]);
-    verses.forEach((v, idx) => {
-      db.runSync(
+    // Verses are stored in section order so idx is the global reading order.
+    const order = new Map(parsed.sections.map((s, i) => [s.id, i]));
+    const verses = [...parsed.verses].sort(
+      (a, b) => (order.get(a.section) ?? 0) - (order.get(b.section) ?? 0) || a.verse - b.verse
+    );
+
+    ensureTables();
+    const db = getDb();
+    db.withTransactionSync(() => {
+      db.runSync('DELETE FROM library_verses WHERE slug = ?', [slug]);
+      const stmt = db.prepareSync(
         `INSERT INTO library_verses(slug, idx, section, verse, label, shloka, translation)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [slug, idx, v.section, v.verse, v.label, v.shloka, v.translation ?? '']
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      );
+      try {
+        for (let idx = 0; idx < verses.length; idx++) {
+          const v = verses[idx];
+          stmt.executeSync([slug, idx, v.section, v.verse, v.label, v.shloka, v.translation ?? '']);
+        }
+      } finally {
+        stmt.finalizeSync();
+      }
+      db.runSync(
+        `INSERT OR REPLACE INTO library_texts(slug, title, version, sections) VALUES (?, ?, ?, ?)`,
+        [slug, parsed.title, parsed.version, JSON.stringify(parsed.sections)]
       );
     });
-    db.runSync(
-      `INSERT OR REPLACE INTO library_texts(slug, title, version, sections) VALUES (?, ?, ?, ?)`,
-      [slug, parsed.title, parsed.version, JSON.stringify(parsed.sections)]
-    );
-  });
-  clearCaches(slug);
+    clearCaches(slug);
+  })();
+
+  inFlightDownloads.set(slug, promise);
+  try {
+    await promise;
+  } finally {
+    inFlightDownloads.delete(slug);
+  }
 }
 
 /**
@@ -170,6 +200,11 @@ export async function downloadText(slug: TextSlug): Promise<void> {
 export async function updateInstalledTexts(): Promise<boolean> {
   if (!isDbReady()) return false;
   try {
+    ensureTables();
+    // Skip network fetch completely when no library texts are installed.
+    const anyInstalled = getDb().getFirstSync<{ x: number }>('SELECT 1 AS x FROM library_texts LIMIT 1');
+    if (!anyInstalled) return false;
+
     const res = await fetch(`${PUBLIC_ASSET_BASE_URL}/texts/index.json`);
     if (!res.ok) return false;
     const manifest = (await res.json()) as { texts?: { slug: string; version: number }[] };
@@ -240,13 +275,17 @@ export function getTextVerseAt(slug: TextSlug, index: number): TextVerse | null 
 /** Sections (Gita chapters, Katha vallis…) in reading order, with start indices. */
 export function getTextSections(slug: TextSlug, gitaChapterNames: string[] = []): TextSection[] {
   if (!isDbReady()) return [];
-  const cached = sectionCache.get(slug);
-  if (cached && slug !== GITA) return cached;
 
-  let start = 0;
-  let out: TextSection[];
   if (slug === GITA) {
-    out = getChapterCounts().map(c => {
+    if (gitaChapterNames.length === 0 && cachedGitaDefaultSections) {
+      return cachedGitaDefaultSections;
+    }
+    if (gitaChapterNames.length > 0 && cachedGitaNamedSections?.names === gitaChapterNames) {
+      return cachedGitaNamedSections.sections;
+    }
+
+    let start = 0;
+    const out = getChapterCounts().map(c => {
       const s = {
         id: String(c.chapter),
         short: String(c.chapter),
@@ -257,24 +296,36 @@ export function getTextSections(slug: TextSlug, gitaChapterNames: string[] = [])
       start += c.verses;
       return s;
     });
-  } else {
-    ensureTables();
-    const r = getDb().getFirstSync<{ sections: string }>(
-      'SELECT sections FROM library_texts WHERE slug = ?', [slug]
-    );
-    let raw: { id: string; short: string; title: string; n: number }[] = [];
-    try {
-      raw = r ? JSON.parse(r.sections) : [];
-    } catch {
-      raw = [];
+    if (out.length > 0) {
+      if (gitaChapterNames.length === 0) {
+        cachedGitaDefaultSections = out;
+      } else {
+        cachedGitaNamedSections = { names: gitaChapterNames, sections: out };
+      }
     }
-    out = raw.map(s => {
-      const sec = { ...s, start };
-      start += s.n;
-      return sec;
-    });
-    if (out.length) sectionCache.set(slug, out);
+    return out;
   }
+
+  const cached = sectionCache.get(slug);
+  if (cached) return cached;
+
+  let start = 0;
+  ensureTables();
+  const r = getDb().getFirstSync<{ sections: string }>(
+    'SELECT sections FROM library_texts WHERE slug = ?', [slug]
+  );
+  let raw: { id: string; short: string; title: string; n: number }[] = [];
+  try {
+    raw = r ? JSON.parse(r.sections) : [];
+  } catch {
+    raw = [];
+  }
+  const out = raw.map(s => {
+    const sec = { ...s, start };
+    start += s.n;
+    return sec;
+  });
+  if (out.length) sectionCache.set(slug, out);
   return out;
 }
 

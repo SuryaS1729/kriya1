@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SQLiteProvider } from 'expo-sqlite';
-import { ensureDatabasePresent } from '../lib/preloadDb';
+import { ensureDatabasePresent, isDatabasePresentSync } from '../lib/preloadDb';
 import { updateInstalledTexts } from '../lib/texts';
 import { setDbReady } from '../lib/dbReady';
 import { useKriya } from '../lib/store';
@@ -30,12 +30,19 @@ const SPLASH_MAX_MS = 6000;
 
 const DB_NAME = 'gita.db';
 const DB_ASSET = require('../assets/db/gita.db');
+const SCHEMA_VERSION = 2;
 
 let globalDbInitialized = false; // Global flag to prevent multiple initializations
 
 // Defined at module scope so DB bootstrapping is not treated as a render-time
 // side effect by the React Compiler lint rules.
 async function runMigrationsSafe(db: any) {
+  // Fast path on returning launches: one PRAGMA integer check skips all DDL.
+  const versionRow = db.getFirstSync('PRAGMA user_version') as { user_version: number } | null;
+  if ((versionRow?.user_version ?? 0) >= SCHEMA_VERSION) {
+    return;
+  }
+
   // base tables
   db.execSync(`
     CREATE TABLE IF NOT EXISTS tasks(
@@ -44,27 +51,19 @@ async function runMigrationsSafe(db: any) {
       completed INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     );
-  `);
-  db.execSync(`
     CREATE TABLE IF NOT EXISTS kriya_progress(
       day_key INTEGER PRIMARY KEY,
       base_index INTEGER NOT NULL,
       day_start_ms INTEGER NOT NULL
     );
-  `);
-  db.execSync(`
     CREATE TABLE IF NOT EXISTS schema_migrations(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT UNIQUE NOT NULL,
       applied_at INTEGER NOT NULL
     );
+    DROP TABLE IF EXISTS telugu_translations;
+    DROP TABLE IF EXISTS telugu_commentaries;
   `);
-  // Legacy cleanup (Telugu-in-SQLite was never shipped; the bundled asset
-  // no longer contains these tables): drop them on dev devices that copied
-  // an older asset. Indian-language content now lives in R2 JSON files
-  // (see lib/translationService.ts) and never touches SQLite.
-  db.execSync(`DROP TABLE IF EXISTS telugu_translations`);
-  db.execSync(`DROP TABLE IF EXISTS telugu_commentaries`);
 
   const cols = (db.getAllSync(`PRAGMA table_info(tasks)`) as unknown as { name: string }[]) || [];
   const has = (n: string) => cols.some(c => c.name === n);
@@ -92,10 +91,12 @@ async function runMigrationsSafe(db: any) {
     db.execSync(`ALTER TABLE tasks ADD COLUMN text_slug TEXT`);
   }
 
-  db.execSync(`CREATE INDEX IF NOT EXISTS idx_tasks_day_key ON tasks(day_key)`);
-  db.execSync(`CREATE INDEX IF NOT EXISTS idx_tasks_completed_at ON tasks(completed_at)`);
-
   db.execSync(`
+    CREATE INDEX IF NOT EXISTS idx_tasks_day_key ON tasks(day_key);
+    CREATE INDEX IF NOT EXISTS idx_tasks_completed_at ON tasks(completed_at);
+    CREATE INDEX IF NOT EXISTS idx_tasks_completed_slug ON tasks(text_slug) WHERE completed = 1;
+    CREATE INDEX IF NOT EXISTS idx_shlokas_chapter_verse ON shlokas(chapter_number, verse_number);
+
     CREATE TABLE IF NOT EXISTS task_reminders(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       task_id INTEGER NOT NULL,
@@ -104,8 +105,28 @@ async function runMigrationsSafe(db: any) {
       minute INTEGER NOT NULL,
       notification_id TEXT
     );
+    CREATE INDEX IF NOT EXISTS idx_task_reminders_task_id ON task_reminders(task_id);
+    CREATE INDEX IF NOT EXISTS idx_task_reminders_day_key ON task_reminders(day_key);
+
+    CREATE TABLE IF NOT EXISTS library_texts(
+      slug TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      sections TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS library_verses(
+      slug TEXT NOT NULL,
+      idx INTEGER NOT NULL,
+      section TEXT NOT NULL,
+      verse INTEGER NOT NULL,
+      label TEXT NOT NULL,
+      shloka TEXT NOT NULL,
+      translation TEXT NOT NULL,
+      PRIMARY KEY (slug, idx)
+    );
+    CREATE INDEX IF NOT EXISTS idx_library_verses_slug_section
+      ON library_verses(slug, section, idx);
   `);
-  db.execSync(`CREATE INDEX IF NOT EXISTS idx_task_reminders_task_id ON task_reminders(task_id)`);
 
   // Keep verse citations out of the Sanskrit text used by text-to-speech.
   // Existing installs need this too (the bundled asset is only copied on
@@ -116,31 +137,40 @@ async function runMigrationsSafe(db: any) {
     `SELECT 1 FROM schema_migrations WHERE name = ?`,
     [CITATION_CLEANUP]
   );
-  if (done) return;
-
-  const shlokas = db.getAllSync(
-    `SELECT id, chapter_number, verse_number, text FROM shlokas`
-  ) as { id: number; chapter_number: number; verse_number: number; text: string }[];
-  for (const shloka of shlokas) {
-    const suffix = `${shloka.chapter_number}.${shloka.verse_number}`;
-    const text = shloka.text || '';
-    const trailingWhitespace = text.match(/\s*$/)?.[0] ?? '';
-    const core = text.slice(0, text.length - trailingWhitespace.length);
-    let cleanedCore = core;
-    if (core.endsWith(`${suffix}।।`)) {
-      cleanedCore = core.slice(0, -(`${suffix}।।`.length));
-    } else if (core.endsWith(`${suffix}।`)) {
-      cleanedCore = core.slice(0, -(`${suffix}।`.length));
-    }
-    const cleaned = cleanedCore + trailingWhitespace;
-    if (cleaned !== text) {
-      db.runSync(`UPDATE shlokas SET text = ? WHERE id = ?`, [cleaned, shloka.id]);
-    }
+  if (!done) {
+    const shlokas = db.getAllSync(
+      `SELECT id, chapter_number, verse_number, text FROM shlokas`
+    ) as { id: number; chapter_number: number; verse_number: number; text: string }[];
+    db.withTransactionSync(() => {
+      const stmt = db.prepareSync(`UPDATE shlokas SET text = ? WHERE id = ?`);
+      try {
+        for (const shloka of shlokas) {
+          const suffix = `${shloka.chapter_number}.${shloka.verse_number}`;
+          const text = shloka.text || '';
+          const trailingWhitespace = text.match(/\s*$/)?.[0] ?? '';
+          const core = text.slice(0, text.length - trailingWhitespace.length);
+          let cleanedCore = core;
+          if (core.endsWith(`${suffix}।।`)) {
+            cleanedCore = core.slice(0, -(`${suffix}।।`.length));
+          } else if (core.endsWith(`${suffix}।`)) {
+            cleanedCore = core.slice(0, -(`${suffix}।`.length));
+          }
+          const cleaned = cleanedCore + trailingWhitespace;
+          if (cleaned !== text) {
+            stmt.executeSync([cleaned, shloka.id]);
+          }
+        }
+      } finally {
+        stmt.finalizeSync();
+      }
+      db.runSync(
+        `INSERT OR IGNORE INTO schema_migrations(name, applied_at) VALUES (?, ?)`,
+        [CITATION_CLEANUP, Date.now()]
+      );
+    });
   }
-  db.runSync(
-    `INSERT OR IGNORE INTO schema_migrations(name, applied_at) VALUES (?, ?)`,
-    [CITATION_CLEANUP, Date.now()]
-  );
+
+  db.execSync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 }
 
 async function onInit(db: any) {
@@ -149,44 +179,26 @@ async function onInit(db: any) {
 
   // Use global flag to prevent multiple initializations
   if (globalDbInitialized) {
-    // console.log('DB already initialized globally, skipping...');
     setDbReady(true);
-    setTimeout(() => {
-      useKriya.getState().init();
-    }, 0);
+    useKriya.getState().init();
     return;
   }
 
   globalDbInitialized = true;
-  // console.log('Initializing DB for the first time...');
 
   try {
     await runMigrationsSafe(db);
-
-    db.getAllSync(
-      `SELECT name FROM sqlite_master WHERE type='table' ORDER BY name`
-    ) as { name: string }[];
-    // console.log('SQLite tables:', tables.map(t => t.name).join(', '));
-
-    // const row = db.getFirstSync<{ c: number }>(`SELECT COUNT(*) AS c FROM shlokas`);
-    // console.log('Shlokas count:', row?.c ?? 0);
-
     setDbReady(true);
-
-    // Use setTimeout to prevent potential state update conflicts
-    setTimeout(() => {
-      useKriya.getState().init();
-    }, 0);
+    useKriya.getState().init();
 
     // Refresh downloaded library texts if a corrected version is on R2.
-    // Background, best-effort; never blocks startup.
+    // Background, best-effort; never blocks startup (skips network if none installed).
     setTimeout(() => {
       updateInstalledTexts().then(updated => {
         if (updated) useKriya.getState().bumpLibraryVersion();
       });
     }, 5000);
   } catch {
-    // console.warn('DB migrate/init failed:', e);
     setDbReady(false);
     globalDbInitialized = false; // Reset on error
     // Without this the home screen would wait on `ready` forever.
@@ -204,9 +216,10 @@ export default function Root() {
   const failed = useStartupStatus((s) => s.failed);
   const attempt = useStartupStatus((s) => s.attempt);
   const retry = useStartupStatus((s) => s.retry);
-  // The DB copy re-runs on each retry; we're booted once it has finished
-  // for the current attempt.
-  const [bootedAttempt, setBootedAttempt] = useState(-1);
+  // Fast-path returning launches synchronously so SQLiteProvider mounts on frame 0.
+  const [bootedAttempt, setBootedAttempt] = useState(() =>
+    isDatabasePresentSync(DB_NAME) ? 0 : -1
+  );
   const booted = bootedAttempt === attempt;
 
   useEffect(() => {
@@ -221,20 +234,20 @@ export default function Root() {
   }, []);
 
   useEffect(() => {
+    if (bootedAttempt === attempt) return;
     let cancelled = false;
     (async () => {
       try {
         await ensureDatabasePresent(DB_NAME, DB_ASSET, { forceReplace: false });
-      } catch {
-        // console.warn('ensureDatabasePresent failed:', e);
-      } finally {
         if (!cancelled) setBootedAttempt(attempt);
+      } catch {
+        if (!cancelled) useStartupStatus.getState().markFailed();
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, bootedAttempt]);
 
   // Show the error right away rather than holding the splash.
   useEffect(() => {

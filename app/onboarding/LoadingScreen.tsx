@@ -14,6 +14,7 @@ import type * as images from '@typegpu/kit/images';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
+  useAnimatedReaction,
   useReducedMotion,
   withDelay,
   withRepeat,
@@ -29,7 +30,7 @@ import {
   GITA_IMAGE_URL,
   LOADING_TEXTS,
 } from '../../lib/onboarding/constants';
-import { selectionHaptic, softImpactHaptic } from '../../lib/haptics';
+import { selectionHaptic, useParticleRevealHaptics } from '../../lib/haptics';
 import WaveDotsLoader from '../../components/WaveDotsLoader';
 import ParticleRevealStage, {
   type ParticleRevealController,
@@ -42,6 +43,10 @@ const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 // `distance + projectedVelocity` so either a deliberate pull OR a brisk flick commits.
 const COMMIT_THRESHOLD = 0.48;
 const DETENT_HYSTERESIS = 0.05;
+
+// Tactile gold-dust grain spacing & rate limit while scrubbing upward.
+const GRAIN_STEP = 0.058;
+const GRAIN_MIN_INTERVAL_MS = 32;
 
 // Ghost thumb-trail hint timing: ~1.45s upward stroke + ~1.95s quiet stillness.
 const TRAIL_START_DELAY = 900;
@@ -104,12 +109,20 @@ export default function LoadingScreen({
 
   const controllerRef = useRef<ParticleRevealController | null>(null);
   const formedNotifiedRef = useRef(false);
+  const committedByUserRef = useRef(false);
 
   const picture = preloadedPicture ?? localPicture;
   const decodeFailed = preloadFailed || localDecodeFailed;
   const useStaticImage = reducedMotion || gpuFailed || decodeFailed;
   const showUnavailable = fallbackImageError;
   const interactiveReady = !useStaticImage && !showUnavailable && Boolean(picture);
+
+  const {
+    rich: richHaptics,
+    realtime: realtimeHaptics,
+    playCommit: playCommitHaptic,
+    playFormed: playFormedHaptic,
+  } = useParticleRevealHaptics(interactiveReady);
 
   const swipeDistance = Math.min(280, Math.max(210, SCREEN_HEIGHT * 0.34));
   const isDarkMode = theme.text === 'white';
@@ -136,6 +149,12 @@ export default function LoadingScreen({
   const dragProgressSV = useSharedValue(0);
   const dragStartProgressSV = useSharedValue(0);
   const crossedDetentSV = useSharedValue(false);
+  const isDraggingSV = useSharedValue(false);
+  const dragEnergySV = useSharedValue(0);
+  const lastGrainStepSV = useSharedValue(0);
+  const lastGrainTimeSV = useSharedValue(0);
+  const lastHapticAmpSV = useSharedValue(-1);
+  const lastHapticFreqSV = useSharedValue(-1);
   const trailCycleSV = useSharedValue(0);
   const trailVisibleSV = useSharedValue(1);
   const creditOpacity = useSharedValue(0);
@@ -187,6 +206,56 @@ export default function LoadingScreen({
     };
   }, [committed, hasTouched, interactiveReady, trailCycleSV, trailVisibleSV]);
 
+  // Continuous magnetic resonance on the UI thread while dragging:
+  // rises quadratically with particle density and breathes down to a quiet
+  // shimmer if the user pauses mid-air instead of buzzing monotonically.
+  useAnimatedReaction(
+    () => ({
+      dragging: isDraggingSV.get(),
+      progress: dragProgressSV.get(),
+      energy: dragEnergySV.get(),
+    }),
+    ({ dragging, progress, energy }) => {
+      if (!richHaptics) return;
+      if (!dragging) {
+        if (lastHapticAmpSV.get() > 0) {
+          realtimeHaptics.stop();
+          lastHapticAmpSV.set(-1);
+          lastHapticFreqSV.set(-1);
+        }
+        return;
+      }
+
+      const p = progress < 0 ? 0 : progress > 1 ? 1 : progress;
+      if (p <= 0.015) {
+        if (lastHapticAmpSV.get() > 0) {
+          realtimeHaptics.stop();
+          lastHapticAmpSV.set(0);
+          lastHapticFreqSV.set(0);
+        }
+        return;
+      }
+
+      const baseAmp = 0.05 + p * p * 0.36;
+      const amp = Math.min(0.55, baseAmp * (0.22 + 0.78 * energy));
+      const tensionBoost = p > 0.65 ? (p - 0.65) * 0.25 : 0;
+      const freq = Math.min(0.92, 0.16 + p * 0.64 + tensionBoost);
+
+      const prevAmp = lastHapticAmpSV.get();
+      const prevFreq = lastHapticFreqSV.get();
+      if (
+        prevAmp < 0 ||
+        Math.abs(amp - prevAmp) >= 0.015 ||
+        Math.abs(freq - prevFreq) >= 0.02
+      ) {
+        realtimeHaptics.set(amp, freq);
+        lastHapticAmpSV.set(amp);
+        lastHapticFreqSV.set(freq);
+      }
+    },
+    [richHaptics, realtimeHaptics],
+  );
+
   const dismissHintOnTouch = useCallback(() => {
     if (hasTouched) return;
     trailVisibleSV.set(withTiming(0, { duration: 150, easing: EASE_OUT }));
@@ -196,9 +265,12 @@ export default function LoadingScreen({
   const markImageFormed = useCallback(() => {
     if (formedNotifiedRef.current) return;
     formedNotifiedRef.current = true;
+    if (committedByUserRef.current) {
+      playFormedHaptic();
+    }
     setImageFormed(true);
     onImageFormed?.();
-  }, [onImageFormed]);
+  }, [onImageFormed, playFormedHaptic]);
 
   // Under reduced motion or static fallback, auto-reveal & start contemplation immediately.
   useEffect(() => {
@@ -267,7 +339,7 @@ export default function LoadingScreen({
   const notifyDragEnd = useCallback((velPerSec: number, shouldCommit: boolean) => {
     controllerRef.current?.endDrag(velPerSec, shouldCommit);
     if (shouldCommit) {
-      softImpactHaptic();
+      committedByUserRef.current = true;
       setCommitted(true);
     }
   }, []);
@@ -278,9 +350,18 @@ export default function LoadingScreen({
     onActivate: () => {
       'worklet';
       cancelAnimation(dragProgressSV);
+      cancelAnimation(dragEnergySV);
       const start = Math.max(0, dragProgressSV.get());
       dragStartProgressSV.set(start);
       crossedDetentSV.set(start >= COMMIT_THRESHOLD);
+      isDraggingSV.set(true);
+      dragEnergySV.set(0.35);
+      lastGrainStepSV.set(Math.floor(start / GRAIN_STEP));
+      lastGrainTimeSV.set(Date.now());
+      if (richHaptics) {
+        // Feather-light "catching suspended dust" touch.
+        realtimeHaptics.playDiscrete(0.18, 0.28);
+      }
       scheduleOnRN(notifyDragStart);
     },
     onUpdate: (e) => {
@@ -299,20 +380,63 @@ export default function LoadingScreen({
 
       dragProgressSV.set(mapped);
 
-      // Single crisp haptic detent as the finger crosses the commit threshold.
+      if (richHaptics) {
+        // Sustain magnetic resonance while sliding; breathe down if thumb pauses.
+        dragEnergySV.set(1);
+        dragEnergySV.set(
+          withDelay(70, withTiming(0, { duration: 180, easing: Easing.out(Easing.quad) })),
+        );
+
+        // Sparkling gold-dust micro-grains as particles gather or loosen.
+        const p = mapped < 0 ? 0 : mapped > 1 ? 1 : mapped;
+        const step = Math.floor(p / GRAIN_STEP);
+        const prevStep = lastGrainStepSV.get();
+        if (step !== prevStep && p > 0.03) {
+          const now = Date.now();
+          if (now - lastGrainTimeSV.get() >= GRAIN_MIN_INTERVAL_MS) {
+            lastGrainTimeSV.set(now);
+            if (step > prevStep) {
+              // Rising crystalline grain tick as dust condenses.
+              realtimeHaptics.playDiscrete(0.14 + p * 0.22, 0.42 + p * 0.46);
+            } else {
+              // Softer warm tick as dust loosens back down.
+              realtimeHaptics.playDiscrete(0.10 + p * 0.10, 0.24 + p * 0.20);
+            }
+          }
+          lastGrainStepSV.set(step);
+        }
+      }
+
+      // Distinct luminous detent when crossing the commit threshold.
       if (!crossedDetentSV.get() && raw >= COMMIT_THRESHOLD) {
         crossedDetentSV.set(true);
-        scheduleOnRN(selectionHaptic);
+        if (richHaptics) {
+          realtimeHaptics.playDiscrete(0.72, 0.68);
+        } else {
+          scheduleOnRN(selectionHaptic);
+        }
       } else if (crossedDetentSV.get() && raw < COMMIT_THRESHOLD - DETENT_HYSTERESIS) {
         crossedDetentSV.set(false);
+        if (richHaptics) {
+          realtimeHaptics.playDiscrete(0.28, 0.30);
+        }
       }
 
       scheduleOnRN(notifyDragUpdate, mapped);
     },
     onDeactivate: (e) => {
       'worklet';
+      isDraggingSV.set(false);
+      cancelAnimation(dragEnergySV);
+      dragEnergySV.set(0);
+      lastHapticAmpSV.set(-1);
+      lastHapticFreqSV.set(-1);
+
       const dist = swipeDistSV.get();
-      if (dist <= 0) return;
+      if (dist <= 0) {
+        if (richHaptics) realtimeHaptics.stop();
+        return;
+      }
 
       const upwardStart = dragStartProgressSV.get() * dist;
       const upwardDist = upwardStart + -e.translationY;
@@ -327,8 +451,16 @@ export default function LoadingScreen({
       const velPerSec = upwardVel / dist;
 
       if (shouldCommit) {
+        playCommitHaptic();
         dragProgressSV.set(withTiming(1, { duration: 240, easing: EASE_OUT }));
       } else {
+        if (richHaptics) {
+          realtimeHaptics.stop();
+          if (dragProgressSV.get() > 0.08) {
+            // Soft receding release as particles drift back into suspension.
+            realtimeHaptics.playDiscrete(0.20, 0.18);
+          }
+        }
         dragProgressSV.set(
           withSpring(0, {
             duration: 480,

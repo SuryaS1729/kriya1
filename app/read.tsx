@@ -1,5 +1,5 @@
 // app/read.tsx
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
@@ -118,14 +118,31 @@ export default function Read() {
 
   const [query, setQuery] = useState('');
   const trimmedQuery = query.trim();
+  const deferredQuery = useDeferredValue(trimmedQuery);
 
   const verses = useMemo(
     () => (section ? getSectionVerses(book, section) : []),
     [book, section]
   );
   const results = useMemo(
-    () => (trimmedQuery ? searchText(book, trimmedQuery) : []),
-    [book, trimmedQuery]
+    () => (deferredQuery ? searchText(book, deferredQuery) : []),
+    [book, deferredQuery]
+  );
+
+  // Pre-flatten Link asChild styles once per theme instead of per FlashList row.
+  const resultRowStyle = useMemo(
+    () => StyleSheet.flatten([styles.resultRow, { backgroundColor: c.card }]),
+    [c]
+  );
+  const currentVerseRowStyle = useMemo(
+    () => StyleSheet.flatten([styles.vRow, { backgroundColor: c.current }]),
+    [c]
+  );
+  const renderVerseSeparator = useMemo(
+    () => function VerseSeparator() {
+      return <View style={[styles.sep, { backgroundColor: c.sep }]} />;
+    },
+    [c]
   );
 
   const handleSectionSelect = (id: string) => {
@@ -243,10 +260,7 @@ export default function Read() {
               >
                 <Pressable
                   // Link asChild needs a single style object, not an array.
-                  style={StyleSheet.flatten([
-                    styles.resultRow,
-                    { backgroundColor: c.card }
-                  ])}
+                  style={resultRowStyle}
                   android_ripple={{ color: '#cccccc18'}}
                   onPress={() => buttonPressHaptic()}
                 >
@@ -328,7 +342,7 @@ export default function Read() {
                     >
                       <Pressable
                         // Link asChild needs a single style object, not an array.
-                        style={StyleSheet.flatten([styles.vRow, isCurrent && { backgroundColor: c.current }])}
+                        style={isCurrent ? currentVerseRowStyle : styles.vRow}
                         android_ripple={{ color: '#cccccc18'}}
                         onPress={() => buttonPressHaptic()}
                         accessibilityLabel={isCurrent ? `Verse ${item.verse}, where you are now` : undefined}
@@ -343,9 +357,7 @@ export default function Read() {
                     </Link>
                   );
                 }}
-                ItemSeparatorComponent={() => (
-                  <View style={[styles.sep, { backgroundColor: c.sep }]} />
-                )}
+                ItemSeparatorComponent={renderVerseSeparator}
               />
             </View>
           </View>
@@ -398,14 +410,6 @@ const styles = StyleSheet.create({
   emptyHint: {
     fontSize: 13,
     textAlign: 'center',
-  },
-  langToggle: {
-    alignSelf: 'flex-end',
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    marginBottom: 8,
   },
   split: { flex: 1, flexDirection: 'row', gap: 0 }, // Changed gap to 0 since we have divider
   left: { flex: 1, maxWidth: 96 },
@@ -480,11 +484,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Alegreya",
     marginTop: 4,
-  },
-  teluguText: {
-    fontFamily: "NTR",
-    fontSize: 18,
-    lineHeight: 26,
   },
   sep: { height: 1 },
 });

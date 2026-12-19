@@ -24,7 +24,3 @@ export function registerAppToastHandler(next: ToastHandler | null) {
 export function showAppToast(options: AppToastOptions) {
   handler?.show(options);
 }
-
-export function hideAppToast() {
-  handler?.hide();
-}

@@ -202,7 +202,7 @@ type CalendarTaskStore = {
   monthId: string;
   setSelectedDate: (date: string) => void;
   setMonth: (monthId: string) => void;
-  resetToToday: () => void;
+  resetAndLoadToday: () => void;
   loadTasks: () => void;
   toggleTask: (task: Task, dateId: string) => void;
   deleteTask: (id: number, dateId: string) => void;
@@ -216,11 +216,26 @@ const useCalendarTaskStore = create<CalendarTaskStore>((set, get) => ({
   setSelectedDate: (date) => set({ selectedDate: date }),
 
   setMonth: (monthId) => {
+    if (get().monthId === monthId) return;
     set({ monthId });
     get().loadTasks();
   },
 
-  resetToToday: () => set({ selectedDate: toDateId(new Date()), monthId: monthIdFor(new Date()) }),
+  resetAndLoadToday: () => {
+    const now = new Date();
+    const selectedDate = toDateId(now);
+    const monthId = monthIdFor(now);
+    const start = dayKeyFromDateId(shiftMonthId(monthId, -1));
+    const end = dayKeyFromDateId(shiftMonthId(monthId, 2));
+    const tasks = getTasksBetween(start, end);
+    const grouped: Record<string, Task[]> = {};
+    for (const task of tasks) {
+      const dateId = dateIdFromTask(task);
+      if (!grouped[dateId]) grouped[dateId] = [];
+      grouped[dateId].push(task);
+    }
+    set({ selectedDate, monthId, tasksByDate: grouped });
+  },
 
   // Loads only the visible month and its neighbours (for instant month
   // flips), plus the selected day if it's outside that window — instead of
@@ -374,16 +389,16 @@ const dayCellStyle = {
 
 const DayCell = React.memo(function DayCell({
   dayProps,
-  selectedDateId,
-  todayDateId,
+  isSelected,
+  isToday,
   isDarkMode,
   accent,
   onSelect,
   taskStatus,
 }: {
   dayProps: FastDayMeta;
-  selectedDateId: string;
-  todayDateId: string;
+  isSelected: boolean;
+  isToday: boolean;
   isDarkMode: boolean;
   accent: string;
   onSelect: (dateId: string) => void;
@@ -414,13 +429,13 @@ const DayCell = React.memo(function DayCell({
     >
       <Pressable
         onPress={handlePress}
-        style={() => dayCellStyle}
+        style={dayCellStyle}
       >
         {({ pressed }: { pressed: boolean }) => (
           <CalendarDayPill
             label={dayProps.displayLabel}
-            isSelected={dayProps.id === selectedDateId}
-            isToday={dayProps.id === todayDateId}
+            isSelected={isSelected}
+            isToday={isToday}
             isWeekend={dayProps.isWeekend}
             pressed={pressed}
             isDarkMode={isDarkMode}
@@ -648,8 +663,8 @@ const CalendarSectionContent = ({ isDarkMode }: CalendarSectionProps) => {
                   <DayCell
                     key={dayProps.id}
                     dayProps={dayProps}
-                    selectedDateId={selectedDateId}
-                    todayDateId={todayDateId}
+                    isSelected={dayProps.id === selectedDateId}
+                    isToday={dayProps.id === todayDateId}
                     isDarkMode={isDarkMode}
                     accent={accent}
                     onSelect={handleSelectDate}
@@ -898,19 +913,15 @@ export default function CalendarScreen() {
   const isDarkMode = useKriya((s) => s.isDarkMode);
   const refreshTodayTasks = useKriya((s) => s.refresh);
   const loadTasks = useCalendarTaskStore((s) => s.loadTasks);
-  const resetToToday = useCalendarTaskStore((s) => s.resetToToday);
+  const resetAndLoadToday = useCalendarTaskStore((s) => s.resetAndLoadToday);
 
   // Every visit opens on today's month and date, with fresh tasks — before
-  // the first paint. The store outlives the screen, so without this the
-  // first frame shows the previous visit's date/tasks and then they jump
-  // into place once the reload lands. The query is sync and only covers
-  // three months, so it doesn't delay opening noticeably.
+  // the first paint. Combined into a single Zustand set().
   const hasLoadedOnMount = useRef(false);
   useLayoutEffect(() => {
-    resetToToday();
-    loadTasks();
+    resetAndLoadToday();
     hasLoadedOnMount.current = true;
-  }, [resetToToday, loadTasks]);
+  }, [resetAndLoadToday]);
 
   // Reload on returning from Add / task details. Focus also fires on first
   // mount, which the layout effect above already covered.

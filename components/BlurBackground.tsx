@@ -1,9 +1,10 @@
-import React, { useRef } from "react";
+import React from "react";
 import { Canvas, BlurMask, Group } from "react-native-skia";
-import { Dimensions, StyleSheet } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
+import { useIsScreenFocused } from "../lib/useIsScreenFocused";
 import BlurCircle from "./BlurCircle";
 
-const { width: WINDOW_WIDTH, height: WINDOW_HEIGHT } = Dimensions.get('window');
+const CIRCLE_INDICES = [0, 1, 2, 3, 4, 5] as const;
 
 type BlurBackgroundProps = {
   /** Brighter, more saturated orbs — used on onboarding. */
@@ -11,22 +12,24 @@ type BlurBackgroundProps = {
 };
 
 const BlurBackground: React.FC<BlurBackgroundProps> = ({ vivid = false }) => {
-  const r = useRef(WINDOW_WIDTH / 2.5).current;
-  const circles = useRef(new Array(6).fill(1)).current;
-  const step = WINDOW_HEIGHT / circles.length;
+  const { width, height } = useWindowDimensions();
+  const isFocused = useIsScreenFocused();
+  const r = width / 2.5;
+  const step = height / CIRCLE_INDICES.length;
 
   return (
     <Canvas style={styles.background}>
       <Group>
         <BlurMask blur={60} style="normal" />
-        {circles.map((_, index) => (
+        {CIRCLE_INDICES.map((index) => (
           <BlurCircle
             key={index}
-            cx={index % 2 ? WINDOW_WIDTH : 0}
+            cx={index % 2 ? width : 0}
             cy={step * index}
             r={r}
             delay={index * 1000}
             vivid={vivid}
+            active={isFocused}
           />
         ))}
       </Group>

@@ -1,9 +1,11 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { Circle } from "react-native-skia";
 import {
+  cancelAnimation,
   Easing,
   interpolateColor,
   useDerivedValue,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -20,14 +22,6 @@ const BlurCircleColors = [
   "#bb5b1bcb",
   "#1cd1c8a0"
 ];
-
-// const BlurCircleColors = [
-//   "#FFB80080",  // Orange
-//   "#00FFB980",  // Green
-//   "#15D6D680",  // Teal
-//   "#0898EC80",  // Blue
-//   "#0E43EE80",  // Dark blue
-// ];
 
 // Richer, more saturated palette for hero surfaces (onboarding).
 // Stays in a narrow teal ↔ aqua band so shifts read as subtle;
@@ -48,29 +42,46 @@ interface BlurCircleProps {
   r: number;
   delay?: number;
   vivid?: boolean;
+  active?: boolean;
 }
 
-const BlurCircle: React.FC<BlurCircleProps> = ({ cx, cy, r, delay = 0, vivid = false }) => {
+const BlurCircle: React.FC<BlurCircleProps> = ({
+  cx,
+  cy,
+  r,
+  delay = 0,
+  vivid = false,
+  active = true,
+}) => {
+  const reducedMotion = useReducedMotion();
   const colors = useRef(
     [...(vivid ? VividBlurCircleColors : BlurCircleColors)].sort(() => Math.random() - 0.5)
   ).current;
+
+  // Precomputed once so the UI-thread worklet never allocates a fresh array per frame.
+  const colorInputRange = useMemo(
+    () => colors.map((_, index) => index / (colors.length - 1)),
+    [colors]
+  );
 
   // Vivid mode moves slower and breathes less, so the brighter colors stay calm.
   const colorAnimationDuration = useRef(colors.length * (vivid ? 6000 : 3000)).current;
   const pulseDuration = vivid ? 7000 : 3000;
   const color = useSharedValue(0);
   const radius = useSharedValue(r);
-  const radiusAnimationSize = useRef(r + r * (vivid ? 0.06 : 0.15)).current;
+  const radiusAnimationSize = r + r * (vivid ? 0.06 : 0.15);
 
   const animatedColor = useDerivedValue(() =>
-    interpolateColor(
-      color.value,
-      colors.map((_, index) => index / (colors.length - 1)),
-      colors
-    )
+    interpolateColor(color.value, colorInputRange, colors)
   );
 
   useEffect(() => {
+    if (!active || reducedMotion) {
+      cancelAnimation(radius);
+      cancelAnimation(color);
+      return;
+    }
+
     radius.value = withDelay(
       delay,
       withRepeat(
@@ -92,13 +103,18 @@ const BlurCircle: React.FC<BlurCircleProps> = ({ cx, cy, r, delay = 0, vivid = f
         -1
       )
     );
-  }, [r, delay, radiusAnimationSize, colorAnimationDuration, pulseDuration, color, radius]);
+
+    return () => {
+      cancelAnimation(radius);
+      cancelAnimation(color);
+    };
+  }, [active, reducedMotion, r, delay, radiusAnimationSize, colorAnimationDuration, pulseDuration, color, radius]);
 
   return (
-    <Circle 
-      cx={cx} 
-      cy={cy} 
-      r={radius} 
+    <Circle
+      cx={cx}
+      cy={cy}
+      r={radius}
       color={animatedColor}
       opacity={vivid ? 0.85 : 0.5}
     />

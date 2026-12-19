@@ -60,7 +60,7 @@ function Dot({ index, clock, color }: { index: number; clock: SharedValue<number
 export default function WaveDotsLoader({ color, haptics = true }: Props) {
   const reducedMotion = useReducedMotion();
   const clock = useSharedValue(0);
-  const { play } = usePatternComposer(WAVE_HAPTIC);
+  const { play } = usePatternComposer(haptics && !reducedMotion ? WAVE_HAPTIC : undefined);
 
   useEffect(() => {
     if (reducedMotion) return;

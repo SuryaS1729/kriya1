@@ -60,16 +60,23 @@ export function ScriptureStage({
       hosted.send(({ scene }) => scene.endDrag());
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) hosted.pause();
+      else hosted.resume();
+    };
+
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       hosted.destroy();
       hostedRef.current = null;
     };

@@ -347,6 +347,10 @@ const BackgroundSwatch = memo(function BackgroundSwatch({
   );
 });
 
+const FORMAT_LABELS = FORMATS.map((f) => f.label);
+const ALIGNMENT_LABELS = ['Left', 'Center', 'Right'];
+const ALIGNMENT_IDS = ['left', 'center', 'right'] as const;
+
 export default function Share2() {
   const params = useLocalSearchParams<{
     id?: string | string[];
@@ -743,7 +747,7 @@ export default function Share2() {
           {/* Format Selector */}
           <View style={styles.formatSelector}>
             <NativeSegmented
-              values={FORMATS.map((f) => f.label)}
+              values={FORMAT_LABELS}
               selectedIndex={Math.max(0, FORMATS.findIndex((f) => f.id === selectedFormat))}
               onValueChange={(index) => {
                 selectionHaptic();
@@ -755,11 +759,11 @@ export default function Share2() {
 
           <View style={styles.alignmentSelector}>
             <NativeSegmented
-              values={['Left', 'Center', 'Right']}
-              selectedIndex={['left', 'center', 'right'].indexOf(textAlignment)}
+              values={ALIGNMENT_LABELS}
+              selectedIndex={ALIGNMENT_IDS.indexOf(textAlignment)}
               onValueChange={(index) => {
                 selectionHaptic();
-                setTextAlignment((['left', 'center', 'right'] as const)[index] ?? 'center');
+                setTextAlignment(ALIGNMENT_IDS[index] ?? 'center');
               }}
               dark={isDarkMode}
               width={270}
@@ -827,7 +831,6 @@ export default function Share2() {
               accessibilityLabel="Save share card to gallery"
               style={[
                 styles.actionButton,
-                styles.saveButton,
                 {
                   backgroundColor: isDarkMode ? '#293a3d' : '#e5e7eb',
                   opacity: 1,
@@ -853,7 +856,6 @@ export default function Share2() {
               accessibilityLabel="Share shloka image"
               style={[
                 styles.actionButton,
-                styles.shareButton,
                 {
                   backgroundColor: isDarkMode ? '#013540' : '#2563eb',
                   opacity: 1,
@@ -903,32 +905,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
 marginTop: 10,
   },
-  formatTab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  formatTabActive: {
-    // Styling applied inline
-  },
-  formatTabText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
   alignmentSelector: {
     flexDirection: 'row',
     alignSelf: 'center',
     gap: 8,
     marginTop: -8,
     marginBottom: 16,
-  },
-  alignmentButton: {
-    width: 44,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   previewContainer: {
     flexGrow: 1,
@@ -1079,8 +1061,6 @@ marginTop: 10,
     borderRadius: 12,
     gap: 8,
   },
-  saveButton: {},
-  shareButton: {},
   actionButtonText: {
     fontSize: 16,
     fontWeight: '600',
@@ -1113,9 +1093,5 @@ marginTop: 10,
     width: '100%',
     height: '100%',
     position: 'relative',
-  },
-  backgroundSwatchGradient: {
-    width: '100%',
-    height: '100%',
   },
 });

@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import type * as images from '@typegpu/kit/images';
-import { loadPaintingPicture } from '../../components/onboarding/loadPaintingPicture';
+import { clearPaintingPictureCache, loadPaintingPicture } from '../../components/onboarding/loadPaintingPicture';
 import Animated, {
   Easing,
   useAnimatedReaction,
@@ -162,13 +162,21 @@ export default function Onboarding() {
     return () => {
       contemplationTimersRef.current.forEach(clearTimeout);
       contemplationTimersRef.current = [];
+      clearPaintingPictureCache();
     };
   }, []);
 
   const finishOnboarding = useCallback(() => {
+    try {
+      addTasksPlayer.pause();
+      completeTasksPlayer.pause();
+      voicePlayer.pause();
+    } catch {
+      // Players may already be released.
+    }
     setPhase('loading');
     setDucked(false);
-  }, [setDucked]);
+  }, [addTasksPlayer, completeTasksPlayer, voicePlayer, setDucked]);
 
   // Starts the contemplation countdown only after the user swipes up and the
   // suspended gold dust coalesces into "Partha-Sarathi".

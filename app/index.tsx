@@ -1,11 +1,13 @@
 // app/index.tsx
 import { router, useFocusEffect } from 'expo-router';
+import { useIsScreenFocused } from '../lib/useIsScreenFocused';
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import { useProfilePhotoUri } from '../lib/profilePhoto';
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSpring,
@@ -18,7 +20,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKriya } from '../lib/store';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { setTaskCompleted, removeTask as removeTaskDb, getAllTasks, type Task } from '../lib/tasks';
+import { setTaskCompleted, removeTask as removeTaskDb, getAllTasksWindow, type Task } from '../lib/tasks';
+import { TASK_REMINDER_NOTIFICATION_TYPE } from '../lib/reminders';
 import { StatusBar } from 'expo-status-bar';
 import Feather from "@react-native-vector-icons/feather/static";
 import Ionicons from "@react-native-vector-icons/ionicons/static";
@@ -48,9 +51,15 @@ const ROW_REFLOW = LinearTransition.duration(150).easing(Easing.bezier(0.77, 0, 
 const SHLOKA_CONTENT_ENTER = FadeIn.springify().mass(4).stiffness(900).damping(120);
 
 const SlowSpinningSun = ({ color, size = 48 }: { color: string; size?: number }) => {
+  const isFocused = useIsScreenFocused();
+  const reducedMotion = useReducedMotion();
   const rotation = useSharedValue(0);
 
   useEffect(() => {
+    if (!isFocused || reducedMotion) {
+      cancelAnimation(rotation);
+      return;
+    }
     rotation.set(
       withRepeat(
         withTiming(360, { duration: 24000, easing: Easing.linear }),
@@ -59,7 +68,7 @@ const SlowSpinningSun = ({ color, size = 48 }: { color: string; size?: number })
       )
     );
     return () => cancelAnimation(rotation);
-  }, [rotation]);
+  }, [isFocused, reducedMotion, rotation]);
 
   const spinningStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${rotation.value}deg` }],
@@ -67,6 +76,8 @@ const SlowSpinningSun = ({ color, size = 48 }: { color: string; size?: number })
 
   return <AnimatedIonicons name="sunny" size={size} color={color} style={spinningStyle} />;
 };
+
+const allTaskKeyExtractor = (item: Task) => `all-task-${item.id}`;
 
 
 const TaskRow = React.memo(({
@@ -146,20 +157,19 @@ const TaskRow = React.memo(({
 TaskRow.displayName = 'TaskRow';
 
 const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: number }) {
-  const ready = useKriya(s => s.ready);
-  useKriya(s => s.tasksToday);
-  // Re-read when the linked text changes or a library text is updated.
-  useKriya(s => s.linkedText);
-  useKriya(s => s.libraryVersion);
-  const getShloka = useKriya(s => s.currentShloka);
+  const shlokaSnapshot = useKriya(s => s.shlokaSnapshot);
   const isDarkMode = useKriya(s => s.isDarkMode);
-  const language = useKriya(s => s.language);
   const [showTranslation, setShowTranslation] = useState(false);
   const toggleScale = useSharedValue(1);
+  const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { slug: shlokaText, index: shlokaIndex, data: shloka } = ready
-    ? getShloka()
-    : { slug: 'gita', index: 0, data: null as any };
+  useEffect(() => {
+    return () => {
+      if (toggleTimerRef.current) clearTimeout(toggleTimerRef.current);
+    };
+  }, []);
+
+  const { slug: shlokaText, index: shlokaIndex, data: shloka } = shlokaSnapshot;
 
   // Plain function: the React Compiler memoizes it.
   const openShlokaDetail = () => {
@@ -179,6 +189,7 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
 
   const handleTogglePress = useCallback(() => {
     selectionHaptic();
+    if (toggleTimerRef.current) clearTimeout(toggleTimerRef.current);
     toggleScale.set(
       withSpring(0.90, {
         stiffness: 800,
@@ -187,7 +198,8 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
       })
     );
 
-    setTimeout(() => {
+    toggleTimerRef.current = setTimeout(() => {
+      toggleTimerRef.current = null;
       toggleScale.set(
         withSpring(1, {
           stiffness: 700,
@@ -210,7 +222,7 @@ const ShlokaCard = React.memo(function ShlokaCard({ topInset }: { topInset: numb
     );
   }
 
-  const cardTranslation = getTranslationForLanguage(shloka, language) || 'No translation available';
+  const cardTranslation = getTranslationForLanguage(shloka) || 'No translation available';
 
   // TELUGU DISABLED: flag for Telugu typography left unused while Telugu features are paused.
   // const isTeluguText = language === 'te';
@@ -330,8 +342,7 @@ export default function Home() {
     const initializeNotifications = useKriya(s => s.initializeNotifications);
   const notificationsEnabled = useKriya(s => s.notificationsEnabled);
 
-  // ADD refs to track listeners
-  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  // Ref to track notification tap listener
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
   const todayTaskReorderTimeouts = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const allTaskReorderTimeouts = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
@@ -352,7 +363,7 @@ export default function Home() {
   }, [getTasksForDay]);
 
   const loadAllTasks = useCallback(() => {
-    setAllTasksState(getAllTasks());
+    setAllTasksState(getAllTasksWindow(15));
   }, []);
 
   const handleFilterToggle = useCallback(() => {
@@ -516,14 +527,6 @@ export default function Home() {
     }
   }, [ready, hasHydrated, hasCompletedOnboarding]);
 
-  useEffect(() => {
-    if (!ready) return;
-    // Defer so the state update happens outside the effect body (React
-    // Compiler flags synchronous setState from effects).
-    const timer = setTimeout(loadYesterdayTasks, 0);
-    return () => clearTimeout(timer);
-  }, [ready, loadYesterdayTasks]);
-
   const sortedYesterdayTasks = useMemo(() => {
     const incomplete = yesterdayTasksState
       .filter((task) => !task.completed || delayedYesterdayCompletedTaskIds.includes(task.id))
@@ -679,7 +682,7 @@ export default function Home() {
 
       const data = response.notification.request.content.data;
 
-      if (data?.type === 'task_time_reminder' && data?.taskId != null) {
+      if (data?.type === TASK_REMINDER_NOTIFICATION_TYPE && data?.taskId != null) {
         // Tapped a per-task reminder — jump straight to that task's details.
         router.push({
           pathname: '/task/[id]',
@@ -691,18 +694,15 @@ export default function Home() {
       }
     };
 
-    notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
-      // console.log('📱 Notification received:', notification);
-    });
-
     responseListener.current = Notifications.addNotificationResponseReceivedListener(handleResponse);
 
     // Cold start: the app was launched by tapping a notification, so no live
     // event will fire. Hold it until the store rehydrates and the onboarding
     // redirect has had its say, then navigate.
+    let cancelled = false;
     let pending: Notifications.NotificationResponse | null = null;
     const flushPending = () => {
-      if (!pending) return;
+      if (cancelled || !pending) return;
       const state = useKriya.getState();
       if (!state.ready || !state.hasCompletedOnboarding) return;
       const response = pending;
@@ -711,17 +711,15 @@ export default function Home() {
     };
     const unsubscribeStore = useKriya.subscribe(flushPending);
     Notifications.getLastNotificationResponseAsync().then(response => {
-      if (!response) return;
+      if (cancelled || !response) return;
       pending = response;
       flushPending();
     });
 
     // Cleanup listeners
     return () => {
+      cancelled = true;
       unsubscribeStore();
-      if (notificationListener.current) {
-        notificationListener.current.remove();
-      }
       if (responseListener.current) {
         responseListener.current.remove();
       }
@@ -740,7 +738,7 @@ export default function Home() {
     return <View style={{ flex: 1, backgroundColor: SPLASH_BACKGROUND }} />;
   }
 
-  const mainContent = (
+  return (
     <LinearGradient
       colors={isDarkMode ? ['#2e455fff', '#000000ff'] : ['#ffffffd2', '#ced7ec']}
       style={[styles.container]}
@@ -817,13 +815,13 @@ export default function Home() {
           data={showAllTasks ? sortedAllTasks : sortedTasks}
           itemLayoutAnimation={ROW_REFLOW}
           renderItem={showAllTasks ? renderAllTaskItem : renderItem}
-          keyExtractor={showAllTasks ? ((item: Task) => `all-task-${item.id}`) : keyExtractor}
+          keyExtractor={showAllTasks ? allTaskKeyExtractor : keyExtractor}
           contentContainerStyle={styles.tasksList}
           ListFooterComponent={showAllTasks ? undefined : yesterdayFooter ?? undefined}
-          ListEmptyComponent={() => (
+          ListEmptyComponent={
             <View style={styles.emptyStateWrap}>
               <Pressable onPress={() => {
-                buttonPressHaptic(); // Add haptic for empty state press
+                buttonPressHaptic();
                 router.push('/add');
               }}>
                 <View style={styles.emptyState}>
@@ -860,7 +858,7 @@ export default function Home() {
               </Pressable>
 
             </View>
-          )}
+          }
         />
 
         <PressableScale
@@ -893,8 +891,6 @@ export default function Home() {
       />
     </LinearGradient>
   );
-
-  return mainContent
 }
 
 const styles = StyleSheet.create({
@@ -916,12 +912,6 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingHorizontal: 5,
     marginBottom: 8,
-  },
-
-
-  toggleButtonContainer: {
-    alignItems: 'center',
-    paddingBottom: 16,
   },
   headerSection: {
     width: '100%',
@@ -1035,14 +1025,6 @@ scrollContentSanskrit: {
     lineHeight: 28,
   },
 
-  enTelugu: {
-    fontFamily: "NTR",
-    fontWeight: "400",
-    fontStyle: "normal",
-    fontSize: 24,
-    lineHeight: 36,
-  },
-
   tasksContainer: {
     flex: 1.47,
     backgroundColor: 'white',
@@ -1116,10 +1098,6 @@ marginLeft:10
     fontSize: 11,
     fontWeight: '600',
     opacity: 0.5,
-  },
-  done: {
-    color: '#94a3b8',
-    textDecorationLine: 'line-through'
   },
   addTaskButton: {
     flexDirection: 'row',

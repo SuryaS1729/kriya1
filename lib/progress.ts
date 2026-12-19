@@ -1,13 +1,8 @@
-import { getDb } from './db';
+import { getDb, onDbChange } from './db';
 import { isDbReady } from './dbReady';
+import { startOfDayMs } from './date';
 
-function startOfDayMs(d = new Date()) {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x.getTime();
-}
-
-export type Progress = {
+type Progress = {
   day_key: number;      // midnight (ms)
   base_index: number;   // starting index for that day
   day_start_ms: number; // same as day_key
@@ -89,7 +84,15 @@ function ensureProgressForToday(totalShlokas: number): Progress {
  * for fresh installs and for anyone whose snapshots matched their real count.
  */
 let cachedOffset: number | null = null;
+let linkTablesReady = false;
+let cachedLinked: string | null = null;
 const GITA_SLUG = 'gita';
+
+onDbChange(() => {
+  cachedOffset = null;
+  linkTablesReady = false;
+  cachedLinked = null;
+});
 
 function countAllCompleted(): number {
   const db = getDb();
@@ -138,10 +141,15 @@ export function currentShlokaIndex(totalShlokas: number): number {
 
 /** Completed tasks that count toward a text (NULL text_slug = the Gita). */
 function countCompletedFor(slug: string): number {
-  const row = getDb().getFirstSync<{ c: number }>(
-    `SELECT COUNT(*) AS c FROM tasks WHERE completed = 1 AND COALESCE(text_slug, 'gita') = ?`,
-    [slug]
-  );
+  const db = getDb();
+  const row = slug === GITA_SLUG
+    ? db.getFirstSync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM tasks WHERE completed = 1 AND (text_slug IS NULL OR text_slug = 'gita')`
+      )
+    : db.getFirstSync<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM tasks WHERE completed = 1 AND text_slug = ?`,
+        [slug]
+      );
   return row?.c ?? 0;
 }
 
@@ -157,9 +165,8 @@ function countCompletedFor(slug: string): number {
 // The Gita's offset is kriya_shloka_offset (unchanged for existing users);
 // other texts' offsets are kriya_text_progress.offset (0 = start at verse 1).
 
-let cachedLinked: string | null = null;
-
 function ensureLinkTables() {
+  if (linkTablesReady) return;
   getDb().execSync(`
     CREATE TABLE IF NOT EXISTS kriya_linked_text(
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -171,6 +178,7 @@ function ensureLinkTables() {
       saved_index INTEGER NOT NULL DEFAULT 0
     );
   `);
+  linkTablesReady = true;
 }
 
 /** Slug of the text tasks currently move through ('gita' by default). */

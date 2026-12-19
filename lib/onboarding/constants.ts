@@ -1,9 +1,6 @@
-import AntDesign from "@react-native-vector-icons/ant-design/static";
+import { PUBLIC_ASSET_BASE_URL } from '../publicAssetBaseUrl';
 
 // ─── Animation Timings ──────────────────────────────────────────────
-export const FADE_DURATION = 600;
-export const SLIDE_DURATION = 800;
-export const STEP_TRANSITION_DURATION = 300;
 export const CONTEMPLATION_DELAY = 12000;
 export const AUDIO_FADE_IN_DURATION = 1500; // ~45 frames * 33ms
 export const AUDIO_FADE_OUT_DURATION = 600; // ~20 frames * 30ms
@@ -18,16 +15,11 @@ export const SHIMMER_PAUSE_DURATION = 2000;
 export const SHIMMER_START_DELAY = 1000;
 
 // ─── Remote Assets ──────────────────────────────────────────────────
-export const AMBIENT_AUDIO_URL =
-  'https://kriyarecordings.bitwisedharma.com/Drifting_Echoes_j5fudj.aac';
-export const GITA_IMAGE_URL =
-  'https://kriyarecordings.bitwisedharma.com/hflxxtpxtyrhrcteczzn_w1ll3e.webp';
-export const ADD_TASKS_VIDEO_URL =
-  'https://kriyarecordings.bitwisedharma.com/AddTasksSquare.mp4';
-export const COMPLETE_TASKS_VIDEO_URL =
-  'https://kriyarecordings.bitwisedharma.com/CompleteTasksSquare.mp4';
-export const VOICE_BY_SARVAM_VIDEO_URL =
-  'https://kriyarecordings.bitwisedharma.com/VoiceBySarvam.mp4';
+export const AMBIENT_AUDIO_URL = `${PUBLIC_ASSET_BASE_URL}/Drifting_Echoes_j5fudj.aac`;
+export const GITA_IMAGE_URL = `${PUBLIC_ASSET_BASE_URL}/hflxxtpxtyrhrcteczzn_w1ll3e.webp`;
+export const ADD_TASKS_VIDEO_URL = `${PUBLIC_ASSET_BASE_URL}/AddTasksSquare.mp4`;
+export const COMPLETE_TASKS_VIDEO_URL = `${PUBLIC_ASSET_BASE_URL}/CompleteTasksSquare.mp4`;
+export const VOICE_BY_SARVAM_VIDEO_URL = `${PUBLIC_ASSET_BASE_URL}/VoiceBySarvam.mp4`;
 
 // ─── Loading Texts ──────────────────────────────────────────────────
 export const LOADING_TEXTS = [
@@ -51,10 +43,8 @@ export const themes = {
     border: 'rgba(255, 255, 255, 0.3)',
     borderSecondary: 'rgba(255, 255, 255, 0.2)',
     progressDot: 'rgba(255, 255, 255, 0.3)',
-    timePickerBackground: 'rgba(0, 0, 0, 0.07)',
     selectedTimeBackground: 'rgba(255, 255, 255, 0.2)',
     arrowColor: 'rgba(19, 202, 244, 0.58)',
-    spinnerColor: '#0ccebe5e',
     imageFallbackBackground: 'rgba(255, 255, 255, 0.1)',
   },
   light: {
@@ -70,10 +60,8 @@ export const themes = {
     border: 'rgba(26, 54, 93, 0.3)',
     borderSecondary: 'rgba(26, 54, 93, 0.2)',
     progressDot: 'rgba(26, 54, 93, 0.3)',
-    timePickerBackground: 'rgba(255, 255, 255, 0.09)',
     selectedTimeBackground: 'rgba(26, 54, 93, 0.15)',
     arrowColor: 'rgba(37, 188, 208, 0.7)',
-    spinnerColor: '#0ccebe',
     imageFallbackBackground: 'rgba(26, 54, 93, 0.1)',
   },
 };
@@ -85,7 +73,6 @@ export type FeatureStep = {
   type: 'feature';
   title: string;
   description: string;
-  icon?: React.ComponentProps<typeof AntDesign>['name'];
   videoUrl?: string;
   showSarvamLogo?: boolean;
 };
@@ -96,7 +83,7 @@ export type ReminderStep = {
   title: string;
 };
 
-export type OnboardingStep = FeatureStep | ReminderStep;
+type OnboardingStep = FeatureStep | ReminderStep;
 
 export const onboardingSteps: OnboardingStep[] = [
   {

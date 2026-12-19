@@ -1,6 +1,5 @@
 // lib/shloka.ts
-import { getDb } from './db';
-import { daysSinceEpoch } from './date';
+import { getDb, onDbChange } from './db';
 import { isDbReady } from './dbReady';
 
 const TABLE = 'shlokas';
@@ -15,6 +14,14 @@ export type ShlokaRow = {
   translation_2: string | null; // English translation
   commentary: string | null;
 };
+
+let cachedTotalShlokas: number | null = null;
+let cachedChapterCounts: { chapter: number; verses: number }[] | null = null;
+
+onDbChange(() => {
+  cachedTotalShlokas = null;
+  cachedChapterCounts = null;
+});
 
 /** Best available English translation (Indian-language content lives in R2 JSON via translationService, never SQLite). */
 export function getTranslationForLanguage(
@@ -32,28 +39,15 @@ export function getCommentaryForLanguage(
   return row.commentary;
 }
 
-// Small card VM (no DB id). If you want the global index on cards,
-// compute it where you render via getIndexOf(ch, v).
-export type ShlokaForCard = {
-  chapter: number;
-  verse: number;
-  sa: string;
-  en: string;
-};
-
-/** Total shlokas (0 if DB not ready). */
+/** Total shlokas (0 if DB not ready). Cached since the bundled Gita table is static. */
 export function getTotalShlokas(): number {
   if (!isDbReady()) return 0;
+  if (cachedTotalShlokas !== null) return cachedTotalShlokas;
   const db = getDb();
   const row = db.getFirstSync<{ c: number }>(`SELECT COUNT(*) AS c FROM ${TABLE}`) as { c: number } | null;
-  return row?.c ?? 0;
-}
-
-/** Deterministic base index for a date (rotate daily). */
-export function baseIndexForToday(date = new Date()): number {
-  const total = getTotalShlokas();
-  if (total === 0) return 0;
-  return daysSinceEpoch(date) % total;
+  const count = row?.c ?? 0;
+  if (count > 0) cachedTotalShlokas = count;
+  return count;
 }
 
 /** Get the Nth shloka in canonical order (0-based). */
@@ -79,74 +73,6 @@ export function getShlokaAt(index: number): ShlokaRow | null {
   ) as ShlokaRow | null;
 }
 
-/** Map a row into the small card VM. */
-export function toCard(row: ShlokaRow): ShlokaForCard {
-  return {
-    chapter: row.chapter_number,
-    verse: row.verse_number,
-    sa: row.text,
-    en: row.translation_2 ?? row.description ?? '',
-  };
-}
-
-/** Zero-based global index for (chapter, verse). */
-export function getIndexOf(chapter: number, verse: number): number {
-  if (!isDbReady()) return 0;
-  const db = getDb();
-  const r = db.getFirstSync(
-    `
-    SELECT COUNT(*) AS idx
-    FROM ${TABLE}
-    WHERE chapter_number < ?
-       OR (chapter_number = ? AND verse_number <= ?)
-    `,
-    [chapter, chapter, verse]
-  ) as { idx: number } | null;
-  const idx = (r?.idx ?? 1) - 1;
-  return Math.max(0, idx);
-}
-
-/**
- * Global 0-based index of a chapter's first verse — one query.
- * Verses within a chapter are contiguous (1..N, verified), so any verse's
- * global index is just `base + verse_number - 1` with zero further queries.
- * Use this instead of calling getIndexOf() per row in lists.
- */
-export function getChapterBaseIndex(chapter: number): number {
-  if (!isDbReady()) return 0;
-  const db = getDb();
-  const r = db.getFirstSync(
-    `
-    SELECT COUNT(*) AS idx
-    FROM ${TABLE}
-    WHERE chapter_number < ?
-    `,
-    [chapter]
-  ) as { idx: number } | null;
-  return Math.max(0, r?.idx ?? 0);
-}
-
-/**
- * Map of "chapter.verse" -> global 0-based index, built with a single
- * ordered scan. For cross-chapter lists (e.g. search results) where the
- * base+arithmetic trick doesn't apply — look up per row from the map
- * instead of querying per row.
- */
-export function getGlobalIndexMap(): Map<string, number> {
-  const map = new Map<string, number>();
-  if (!isDbReady()) return map;
-  const db = getDb();
-  const rows = db.getAllSync<{ chapter_number: number; verse_number: number }>(
-    `
-    SELECT chapter_number, verse_number
-    FROM ${TABLE}
-    ORDER BY chapter_number ASC, verse_number ASC
-    `
-  );
-  rows.forEach((r, i) => map.set(`${r.chapter_number}.${r.verse_number}`, i));
-  return map;
-}
-
 /** Prev/next indices around a given index. */
 export function getPrevNextIndices(index: number, total: number) {
   return {
@@ -155,11 +81,12 @@ export function getPrevNextIndices(index: number, total: number) {
   };
 }
 
-/** Chapter counts for the reader. */
+/** Chapter counts for the reader (cached since the bundled Gita table is static). */
 export function getChapterCounts(): { chapter: number; verses: number }[] {
   if (!isDbReady()) return [];
+  if (cachedChapterCounts !== null) return cachedChapterCounts;
   const db = getDb();
-  return db.getAllSync<{ chapter: number; verses: number }>(
+  const rows = db.getAllSync<{ chapter: number; verses: number }>(
     `
     SELECT chapter_number AS chapter, COUNT(*) AS verses
     FROM ${TABLE}
@@ -167,6 +94,8 @@ export function getChapterCounts(): { chapter: number; verses: number }[] {
     ORDER BY chapter_number ASC
     `
   );
+  if (rows.length > 0) cachedChapterCounts = rows;
+  return rows;
 }
 
 /** Verses for a chapter (no id column). */
@@ -188,29 +117,6 @@ export function getVersesForChapter(chapter: number): {
   }[];
 }
 
-/** Fetch by (chapter, verse). */
-export function getShlokaByChapterVerse(chapter: number, verse: number): ShlokaRow | null {
-  if (!isDbReady()) return null;
-  const db = getDb();
-  return db.getFirstSync(
-    `
-    SELECT
-      chapter_number,
-      verse_number,
-      text,
-      transliteration,
-      word_meanings,
-      description,
-      translation_2,
-      commentary
-    FROM ${TABLE}
-    WHERE chapter_number = ? AND verse_number = ?
-    LIMIT 1
-    `,
-    [chapter, verse]
-  ) as ShlokaRow | null;
-}
-
 /** Simple LIKE search across Sanskrit + translation (no id). */
 export function searchShlokasLike(query: string): {
   chapter_number: number; verse_number: number; text: string; translation_2: string | null; description: string | null;
@@ -230,15 +136,4 @@ export function searchShlokasLike(query: string): {
   ) as {
     chapter_number: number; verse_number: number; text: string; translation_2: string | null; description: string | null;
   }[];
-}
-
-/** Prev/next indices from a given (chapter, verse). */
-export function getPrevNextIndicesFromChapterVerse(
-  chapter: number,
-  verse: number
-): { prevIndex: number | null; nextIndex: number | null } {
-  const total = getTotalShlokas();
-  if (total === 0) return { prevIndex: null, nextIndex: null };
-  const idx = getIndexOf(chapter, verse);
-  return getPrevNextIndices(idx, total);
 }

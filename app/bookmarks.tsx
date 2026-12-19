@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,8 +7,8 @@ import {
   Text,
   View,
   Pressable,
-  FlatList,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useKriya, type Bookmark } from '../lib/store';
 import { StatusBar } from 'expo-status-bar';
 import AntDesign from "@react-native-vector-icons/ant-design/static";
@@ -23,56 +23,56 @@ function bookmarkRef(b: Bookmark): string {
   return slug === GITA ? label : `${getTextMeta(slug).title} · ${label}`;
 }
 
-export default function Bookmarks() {
-  const insets = useSafeAreaInsets();
-  const isDarkMode = useKriya(s => s.isDarkMode);
-  const bookmarks = useKriya(s => s.getBookmarks());
-  const removeBookmark = useKriya(s => s.removeBookmark);
-  const [pendingRemove, setPendingRemove] = useState<Bookmark | null>(null);
-
-  // Sort bookmarks by creation date (newest first)
-  const sortedBookmarks = useMemo(() => {
-    return [...bookmarks].sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-  }, [bookmarks]);
-
-  const renderBookmark = ({ item }: { item: Bookmark }) => (
+const BookmarkCard = React.memo(function BookmarkCard({
+  item,
+  isDarkMode,
+  onRequestRemove,
+}: {
+  item: Bookmark;
+  isDarkMode: boolean;
+  onRequestRemove: (bookmark: Bookmark) => void;
+}) {
+  return (
     <Pressable
-      style={[styles.bookmarkCard, { 
-        backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-        borderColor: isDarkMode ? '#374151' : '#e5e7eb',
-      }]}
-      onPress={() => router.push({
-        pathname: '/shloka/[id]',
-        params: { id: String(item.shlokaIndex), book: item.textSlug ?? GITA },
-      })}
+      style={[
+        styles.bookmarkCard,
+        {
+          backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+          borderColor: isDarkMode ? '#374151' : '#e5e7eb',
+        },
+      ]}
+      onPress={() =>
+        router.push({
+          pathname: '/shloka/[id]',
+          params: { id: String(item.shlokaIndex), book: item.textSlug ?? GITA },
+        })
+      }
     >
       <View style={styles.bookmarkHeader}>
         <Text style={[styles.bookmarkMeta, { color: isDarkMode ? '#9ca3af' : '#6b7280' }]}>
           {bookmarkRef(item)}
         </Text>
         <Pressable
-          onPress={() => setPendingRemove(item)}
+          onPress={() => onRequestRemove(item)}
           hitSlop={8}
           style={styles.removeButton}
         >
-          <MaterialIcons 
-            name="bookmark-remove" 
-            size={20} 
-            color={isDarkMode ? '#ef4444' : '#dc2626'} 
+          <MaterialIcons
+            name="bookmark-remove"
+            size={20}
+            color={isDarkMode ? '#ef4444' : '#dc2626'}
           />
         </Pressable>
       </View>
-      
-      <Text 
+
+      <Text
         style={[styles.bookmarkText, { color: isDarkMode ? '#e5e7eb' : '#374151' }]}
         numberOfLines={2}
       >
         {item.text}
       </Text>
-      
-      <Text 
+
+      <Text
         style={[styles.bookmarkTranslation, { color: isDarkMode ? '#d1d5db' : '#6b7280' }]}
         numberOfLines={3}
       >
@@ -80,23 +80,51 @@ export default function Bookmarks() {
       </Text>
     </Pressable>
   );
+});
+
+const keyExtractor = (item: Bookmark) => item.id.toString();
+
+export default function Bookmarks() {
+  const insets = useSafeAreaInsets();
+  const isDarkMode = useKriya(s => s.isDarkMode);
+  const bookmarks = useKriya(s => s.bookmarks);
+  const removeBookmark = useKriya(s => s.removeBookmark);
+  const [pendingRemove, setPendingRemove] = useState<Bookmark | null>(null);
+
+  // Sort bookmarks by creation date (newest first)
+  const sortedBookmarks = useMemo(() => {
+    return [...bookmarks].sort((a, b) =>
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [bookmarks]);
+
+  const renderBookmark = useCallback(
+    ({ item }: { item: Bookmark }) => (
+      <BookmarkCard
+        item={item}
+        isDarkMode={isDarkMode}
+        onRequestRemove={setPendingRemove}
+      />
+    ),
+    [isDarkMode]
+  );
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['right', 'bottom', 'left']}>
       <StatusBar style={isDarkMode ? "light" : "dark"} />
-      <LinearGradient 
-        colors={isDarkMode ? ['#344c67ff', '#000000ff'] : ['#ffffffff', '#9FABC8']} 
-        style={StyleSheet.absoluteFill} 
+      <LinearGradient
+        colors={isDarkMode ? ['#344c67ff', '#000000ff'] : ['#ffffffff', '#9FABC8']}
+        style={StyleSheet.absoluteFill}
       />
 
       <View style={[styles.container, { paddingTop: insets.top }]}>
         {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} hitSlop={16}>
-            <AntDesign 
-              name="arrow-left" 
-              size={24} 
-              color={isDarkMode ? '#d1d5db' : '#374151'} 
+            <AntDesign
+              name="arrow-left"
+              size={24}
+              color={isDarkMode ? '#d1d5db' : '#374151'}
             />
           </Pressable>
           <Text style={[styles.title, { color: isDarkMode ? '#f9fafb' : '#111827' }]}>
@@ -108,10 +136,10 @@ export default function Bookmarks() {
         {/* Content */}
         {sortedBookmarks.length === 0 ? (
           <View style={styles.emptyState}>
-            <MaterialIcons 
+            <MaterialIcons
               name="bookmark-border"
-              size={64} 
-              color={isDarkMode ? '#4b5563' : '#9ca3af'} 
+              size={64}
+              color={isDarkMode ? '#4b5563' : '#9ca3af'}
             />
             <Text style={[styles.emptyTitle, { color: isDarkMode ? '#9ca3af' : '#6b7280' }]}>
               No Bookmarks Yet
@@ -121,10 +149,10 @@ export default function Bookmarks() {
             </Text>
           </View>
         ) : (
-          <FlatList
+          <FlashList
             data={sortedBookmarks}
             renderItem={renderBookmark}
-            keyExtractor={item => item.id.toString()}
+            keyExtractor={keyExtractor}
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
           />

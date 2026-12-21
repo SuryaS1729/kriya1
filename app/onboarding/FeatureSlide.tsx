@@ -184,14 +184,14 @@ export default function FeatureSlide({
       const t = Math.max(0, Math.min(1, p));
       return { opacity: t };
     }
-    // Emerges cleanly inside the morphing golden aperture from 0.24 -> 0.84.
-    const raw = Math.max(0, Math.min(1, (p - 0.24) / 0.60));
+    // Quiet focus pull: settles gently into view (0.22 -> 0.86) without theatrical jump.
+    const raw = Math.max(0, Math.min(1, (p - 0.22) / 0.64));
     const eased = 1 - (1 - raw) * (1 - raw) * (1 - raw);
     return {
       opacity: eased,
       transform: [
-        { translateY: (1 - eased) * 10 },
-        { scale: 0.94 + 0.06 * eased },
+        { translateY: (1 - eased) * 14 },
+        { scale: 0.96 + 0.04 * eased },
       ],
     };
   });
@@ -203,20 +203,20 @@ export default function FeatureSlide({
       const t = Math.max(0, Math.min(1, p));
       return { opacity: t };
     }
-    // Glides up softly ~60ms behind the video aperture (0.38 -> 0.92).
-    const raw = Math.max(0, Math.min(1, (p - 0.38) / 0.54));
+    // Glides up softly behind the video card (0.36 -> 0.92).
+    const raw = Math.max(0, Math.min(1, (p - 0.36) / 0.56));
     const eased = 1 - (1 - raw) * (1 - raw) * (1 - raw);
     return {
       opacity: eased,
-      transform: [{ translateY: (1 - eased) * 16 }],
+      transform: [{ translateY: (1 - eased) * 10 }],
     };
   });
 
   const isDark = theme.text === 'white';
   const hasPlaceholders = step.description.includes('{{');
   const frameBorderColor = isDark
-    ? 'rgba(255, 232, 178, 0.22)'
-    : 'rgba(138, 96, 26, 0.18)';
+    ? 'rgba(255, 255, 255, 0.14)'
+    : 'rgba(26, 54, 93, 0.12)';
 
   return (
     <View style={styles.container}>

@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  useWindowDimensions,
+  type GestureResponderEvent,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableScale } from 'pressto';
 import Animated, {
@@ -22,10 +28,9 @@ import {
 } from '../../lib/onboarding/constants';
 import { softImpactHaptic } from '../../lib/haptics';
 
-export type WelcomeRingAnchor = {
+export type WelcomeCtaAnchor = {
   x: number;
   y: number;
-  radius: number;
 };
 
 type WelcomeScreenProps = {
@@ -33,10 +38,10 @@ type WelcomeScreenProps = {
   isDarkMode: boolean;
   /** Shared UI-thread transition progress: 0 = welcome resting, 1 = slides settled. */
   transitionProgress: SharedValue<number>;
-  /** Reports exact window-space center of the hero emblem for the TypeGPU cymatic rings. */
-  onRingAnchorChange?: (anchor: WelcomeRingAnchor) => void;
-  /** Shown only under reduced motion or WebGPU fallback. */
-  showStaticFallbackRing?: boolean;
+  /** Reports exact window-space center of the CTA button for the GPU wave origin. */
+  onCtaAnchorChange?: (anchor: WelcomeCtaAnchor) => void;
+  /** Emits gentle water ripples when the user touches anywhere on the open welcome stage. */
+  onWaterRipple?: (pageX: number, pageY: number) => void;
   onPressIn?: () => void;
   onPressOut?: () => void;
   onBegin: () => void;
@@ -46,8 +51,8 @@ export default function WelcomeScreen({
   theme,
   isDarkMode,
   transitionProgress,
-  onRingAnchorChange,
-  showStaticFallbackRing = false,
+  onCtaAnchorChange,
+  onWaterRipple,
   onPressIn,
   onPressOut,
   onBegin,
@@ -55,29 +60,26 @@ export default function WelcomeScreen({
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
 
-  const heroAnchorRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const ctaAnchorRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const begunRef = useRef(false);
   const shimmerTranslateX = useSharedValue(-220);
 
-  const ringRadius = Math.min(screenWidth * 0.36, screenHeight * 0.19, 148);
-
-  const measureHeroAnchor = useCallback(() => {
-    const node = heroAnchorRef.current;
-    if (!node || !onRingAnchorChange) return;
+  const measureCtaAnchor = useCallback(() => {
+    const node = ctaAnchorRef.current;
+    if (!node || !onCtaAnchorChange) return;
     node.measureInWindow((x, y, width, height) => {
       if (width <= 0 || height <= 0) return;
-      onRingAnchorChange({
+      onCtaAnchorChange({
         x: x + width * 0.5,
         y: y + height * 0.5,
-        radius: ringRadius,
       });
     });
-  }, [onRingAnchorChange, ringRadius]);
+  }, [onCtaAnchorChange]);
 
   useEffect(() => {
-    const raf = requestAnimationFrame(measureHeroAnchor);
+    const raf = requestAnimationFrame(measureCtaAnchor);
     return () => cancelAnimationFrame(raf);
-  }, [measureHeroAnchor, screenWidth, screenHeight]);
+  }, [measureCtaAnchor, screenWidth, screenHeight]);
 
   useEffect(() => {
     // Reduced motion: no looping shimmer — the static pill stands alone.
@@ -102,22 +104,22 @@ export default function WelcomeScreen({
     };
   }, [shimmerTranslateX, reducedMotion]);
 
-  // ─── UI-thread exit choreography synchronized to the GPU aperture morph ───
+  // ─── Quiet Z-axis exhale choreography (100% UI thread) ───
   const animatedTitleStyle = useAnimatedStyle(() => {
     const p = transitionProgress.get();
-    const t = Math.min(1, p / 0.42);
+    const t = Math.min(1, p / 0.44);
     const eased = 1 - (1 - t) * (1 - t);
     return {
       opacity: 1 - eased,
       transform: reducedMotion
         ? []
-        : [{ translateY: -18 * eased }, { scale: 1 + 0.03 * eased }],
+        : [{ translateY: -12 * eased }, { scale: 1 + 0.024 * eased }],
     };
   });
 
   const animatedSubtitleStyle = useAnimatedStyle(() => {
     const p = transitionProgress.get();
-    const t = Math.min(1, p / 0.34);
+    const t = Math.min(1, p / 0.36);
     const eased = 1 - (1 - t) * (1 - t);
     return {
       opacity: 1 - eased,
@@ -127,27 +129,30 @@ export default function WelcomeScreen({
 
   const animatedCtaStyle = useAnimatedStyle(() => {
     const p = transitionProgress.get();
-    const t = Math.min(1, p / 0.36);
+    const t = Math.min(1, p / 0.38);
     const eased = 1 - (1 - t) * (1 - t);
     return {
       opacity: 1 - eased,
       transform: reducedMotion
         ? []
-        : [{ translateY: 14 * eased }, { scale: 1 - 0.04 * eased }],
-    };
-  });
-
-  const animatedFallbackRingStyle = useAnimatedStyle(() => {
-    const p = transitionProgress.get();
-    const t = Math.min(1, p / 0.44);
-    return {
-      opacity: 1 - t,
+        : [{ translateY: 6 * eased }, { scale: 1 - 0.03 * eased }],
     };
   });
 
   const animatedShimmerStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shimmerTranslateX.get() }],
   }));
+
+  const handleTouchStart = useCallback(
+    (e: GestureResponderEvent) => {
+      if (begunRef.current || reducedMotion || !onWaterRipple) return;
+      const { pageX, pageY } = e.nativeEvent;
+      if (Number.isFinite(pageX) && Number.isFinite(pageY)) {
+        onWaterRipple(pageX, pageY);
+      }
+    },
+    [onWaterRipple, reducedMotion],
+  );
 
   const handlePressIn = useCallback(() => {
     if (begunRef.current) return;
@@ -166,114 +171,105 @@ export default function WelcomeScreen({
     onBegin();
   }, [onBegin]);
 
-  const goldHairline = isDarkMode
-    ? 'rgba(255, 224, 150, 0.28)'
-    : 'rgba(138, 96, 26, 0.26)';
+  const pillBorderColor = isDarkMode
+    ? 'rgba(255, 255, 255, 0.44)'
+    : 'rgba(26, 54, 93, 0.36)';
+  const pillBackgroundColor = isDarkMode
+    ? 'rgba(255, 255, 255, 0.025)'
+    : 'rgba(255, 255, 255, 0.12)';
+  const pillTextColor = isDarkMode ? 'rgba(255, 255, 255, 0.95)' : theme.text;
   const ctaBorderColor = isDarkMode
-    ? 'rgba(255, 226, 158, 0.42)'
-    : 'rgba(142, 98, 26, 0.34)';
+    ? 'rgba(255, 255, 255, 0.28)'
+    : 'rgba(26, 54, 93, 0.24)';
   const ctaBackground = isDarkMode
-    ? 'rgba(3, 38, 46, 0.62)'
-    : 'rgba(232, 246, 248, 0.78)';
+    ? 'rgba(3, 38, 46, 0.36)'
+    : 'rgba(232, 246, 248, 0.54)';
   const shimmerColors = isDarkMode
     ? ([
-        'rgba(255, 232, 175, 0)',
-        'rgba(255, 232, 175, 0.08)',
-        'rgba(255, 245, 214, 0.14)',
-        'rgba(255, 232, 175, 0.06)',
-        'rgba(255, 232, 175, 0)',
+        'rgba(255, 255, 255, 0)',
+        'rgba(255, 255, 255, 0.05)',
+        'rgba(255, 255, 255, 0.09)',
+        'rgba(255, 255, 255, 0.04)',
+        'rgba(255, 255, 255, 0)',
       ] as const)
     : ([
-        'rgba(180, 130, 40, 0)',
-        'rgba(180, 130, 40, 0.06)',
-        'rgba(255, 255, 255, 0.32)',
-        'rgba(180, 130, 40, 0.05)',
-        'rgba(180, 130, 40, 0)',
+        'rgba(255, 255, 255, 0)',
+        'rgba(255, 255, 255, 0.14)',
+        'rgba(255, 255, 255, 0.28)',
+        'rgba(255, 255, 255, 0.10)',
+        'rgba(255, 255, 255, 0)',
       ] as const);
 
-  return (
-    <View style={styles.root}>
-      {/* Upper-center sacred hero — aligned right inside the TypeGPU cymatic ring */}
-      <View style={styles.heroStage}>
-        <View
-          ref={heroAnchorRef}
-          onLayout={measureHeroAnchor}
-          style={[
-            styles.heroAnchor,
-            { width: ringRadius * 2, height: ringRadius * 2 },
-          ]}
-        >
-          {showStaticFallbackRing && (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.fallbackRing,
-                animatedFallbackRingStyle,
-                {
-                  width: ringRadius * 2,
-                  height: ringRadius * 2,
-                  borderRadius: ringRadius,
-                  borderColor: goldHairline,
-                },
-              ]}
-            />
-          )}
+  const heroLift = Math.round(screenHeight * 0.085);
+  const footerBottomPad = Math.max(74, Math.round(screenHeight * 0.095));
 
-          <Animated.View style={[styles.titleBlock, animatedTitleStyle]}>
-            <Text style={[styles.title, { color: theme.text }]}>kriya</Text>
-            <Text style={[styles.tagline, { color: theme.textSecondary }]}>
-              ancient wisdom, modern rhythm
-            </Text>
-          </Animated.View>
-        </View>
+  return (
+    <View style={styles.root} onTouchStart={handleTouchStart}>
+      {/* Upper-third hero floating freely over the sacred water caustics */}
+      <View style={[styles.heroStage, { paddingBottom: heroLift }]}>
+        <Animated.View style={[styles.titleBlock, animatedTitleStyle]}>
+          <Text style={[styles.title, { color: theme.text }]}>kriya</Text>
+          <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+            ancient wisdom, modern rhythm
+          </Text>
+        </Animated.View>
       </View>
 
-      {/* Lower quiet metadata & floating glass CTA */}
-      <View style={styles.footer}>
+      {/* Quiet metadata pill + floating frosted-glass CTA */}
+      <View style={[styles.footer, { paddingBottom: footerBottomPad }]}>
         <Animated.View
           style={[
             styles.subtitlePill,
             animatedSubtitleStyle,
-            { borderColor: goldHairline },
+            {
+              borderColor: pillBorderColor,
+              backgroundColor: pillBackgroundColor,
+            },
           ]}
         >
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+          <Text style={[styles.subtitle, { color: pillTextColor }]}>
             free • offline • no signup • open source
           </Text>
         </Animated.View>
 
-        <Animated.View style={[styles.ctaWrap, animatedCtaStyle]}>
-          <PressableScale
-            onPressIn={handlePressIn}
-            onPressOut={handlePressOut}
-            onPress={handleBegin}
-            rippleColor="transparent"
-            accessibilityRole="button"
-            accessibilityLabel="Begin the Journey"
-            style={[
-              styles.actionButton,
-              {
-                backgroundColor: ctaBackground,
-                borderColor: ctaBorderColor,
-                shadowColor: isDarkMode ? '#ffd87a' : '#7a5a1e',
-              },
-            ]}
-          >
-            <View pointerEvents="none" style={styles.shimmerContainer}>
-              <Animated.View style={[styles.shimmerOverlay, animatedShimmerStyle]}>
-                <LinearGradient
-                  colors={shimmerColors}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.shimmerGradient}
-                />
-              </Animated.View>
-            </View>
-            <Text style={[styles.buttonText, { color: theme.text }]}>
-              Begin the Journey
-            </Text>
-          </PressableScale>
-        </Animated.View>
+        <View
+          ref={ctaAnchorRef}
+          onLayout={measureCtaAnchor}
+          style={styles.ctaAnchor}
+        >
+          <Animated.View style={[styles.ctaWrap, animatedCtaStyle]}>
+            <PressableScale
+              onPressIn={handlePressIn}
+              onPressOut={handlePressOut}
+              onPress={handleBegin}
+              rippleColor="transparent"
+              accessibilityRole="button"
+              accessibilityLabel="Begin the Journey"
+              style={[
+                styles.actionButton,
+                {
+                  backgroundColor: ctaBackground,
+                  borderColor: ctaBorderColor,
+                  shadowColor: isDarkMode ? '#001c22' : '#1a365d',
+                },
+              ]}
+            >
+              <View pointerEvents="none" style={styles.shimmerContainer}>
+                <Animated.View style={[styles.shimmerOverlay, animatedShimmerStyle]}>
+                  <LinearGradient
+                    colors={shimmerColors}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.shimmerGradient}
+                  />
+                </Animated.View>
+              </View>
+              <Text style={[styles.buttonText, { color: theme.text }]}>
+                Begin the Journey
+              </Text>
+            </PressableScale>
+          </Animated.View>
+        </View>
       </View>
     </View>
   );
@@ -291,19 +287,9 @@ const styles = StyleSheet.create({
     width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 12,
-  },
-  heroAnchor: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fallbackRing: {
-    position: 'absolute',
-    borderWidth: 1,
   },
   titleBlock: {
     alignItems: 'center',
-    marginBottom: 8,
   },
   title: {
     fontSize: 80,
@@ -312,32 +298,30 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     letterSpacing: 2,
     fontWeight: '200',
-    textShadowColor: 'rgba(0, 0, 0, 0.22)',
+    textShadowColor: 'rgba(0, 0, 0, 0.24)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 12,
+    textShadowRadius: 14,
   },
   tagline: {
-    fontSize: 12.5,
+    marginTop: 4,
+    fontSize: 17,
     textAlign: 'center',
-    letterSpacing: 0.9,
-    fontWeight: '400',
-    marginTop: 8,
-    fontFamily: 'Source Serif Pro',
-    textShadowColor: 'rgba(0, 0, 0, 0.25)',
+    letterSpacing: 0.6,
+    fontFamily: 'Cedarville Cursive',
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
   footer: {
     width: '100%',
     alignItems: 'center',
-    paddingBottom: 38,
-    gap: 24,
+    gap: 22,
   },
   subtitlePill: {
     paddingVertical: 8,
     paddingHorizontal: 14,
     alignItems: 'center',
-    borderWidth: 0.75,
+    borderWidth: 0.9,
     borderRadius: 999,
   },
   subtitle: {
@@ -346,6 +330,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     fontWeight: '300',
     fontFamily: 'Space Mono',
+  },
+  ctaAnchor: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   ctaWrap: {
     alignItems: 'center',

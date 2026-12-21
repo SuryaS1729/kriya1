@@ -861,7 +861,7 @@ export default function Home() {
           }
         />
 
-        <PressableScale
+        <Pressable
           onPress={() => {
             buttonPressHaptic();
             router.push('/add');
@@ -877,7 +877,7 @@ export default function Home() {
               Add a task . . .
             </Text>
             </View>
-        </PressableScale>
+        </Pressable>
       </View>
 
       <ConfirmDialog

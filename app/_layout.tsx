@@ -16,13 +16,12 @@ import { hideSplash, SPLASH_BACKGROUND } from '../lib/splash';
 import { useStartupStatus } from '../lib/startupStatus';
 import StartupScreen from '../components/StartupScreen';
 import { PressablesConfig } from 'pressto';
-import { Easing } from 'react-native-reanimated';
 
-// Press feedback for every pressto pressable in the app: tens of times a
-// day, so near-imperceptible — 120ms on a strong ease-out, 3% scale.
+// Press feedback for every pressto pressable in the app: snappy spring with a
+// clear tactile dip (~7% scale) that reaches full compression even on quick taps.
 // Module scope so the provider's memoized value stays stable.
-const PRESS_ANIMATION = { duration: 120, easing: Easing.bezier(0.23, 1, 0.32, 1) };
-const PRESS_CONFIG = { minScale: 0.97 };
+const PRESS_ANIMATION = { mass: 0.7, damping: 22, stiffness: 400 };
+const PRESS_CONFIG = { minScale: 0.93 };
 const PRESS_DEFAULT_PROPS = { rippleColor: 'transparent' };
 
 // Safety net: never leave the splash up if startup stalls.
@@ -263,7 +262,7 @@ export default function Root() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PressablesConfig
-        animationType="timing"
+        animationType="spring"
         animationConfig={PRESS_ANIMATION}
         config={PRESS_CONFIG}
         defaultProps={PRESS_DEFAULT_PROPS}

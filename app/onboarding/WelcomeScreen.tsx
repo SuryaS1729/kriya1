@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import Feather from "@react-native-vector-icons/feather/static";
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableScale } from 'pressto';
 import Animated, {
@@ -12,88 +11,88 @@ import Animated, {
   withSequence,
   cancelAnimation,
   Easing,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import {
   Theme,
-  CHEVRON_BOUNCE_DURATION,
   SHIMMER_SLIDE_DURATION,
   SHIMMER_PAUSE_DURATION,
   SHIMMER_START_DELAY,
 } from '../../lib/onboarding/constants';
-import { beginJourneyHaptic } from '../../lib/haptics';
+import { softImpactHaptic } from '../../lib/haptics';
 
-// ─── Motion spec (per animate-expo skill) ──────────────────────────
-// Exits stay gentle: slow ease-out for a calm, unhurried farewell.
-// Constant motion stays linear; reduced-motion exits stay quick.
-const EASE_GENTLE = Easing.bezier(0.33, 1, 0.68, 1);
-const EXIT_SLIDE_DURATION = 550;
-const EXIT_FADE_DURATION = 500;
-const REDUCED_EXIT_FADE_DURATION = 150;
-const CHEVRON_EASE = Easing.bezier(0.42, 0, 0.58, 1);
+export type WelcomeRingAnchor = {
+  x: number;
+  y: number;
+  radius: number;
+};
 
 type WelcomeScreenProps = {
   theme: Theme;
+  isDarkMode: boolean;
+  /** Shared UI-thread transition progress: 0 = welcome resting, 1 = slides settled. */
+  transitionProgress: SharedValue<number>;
+  /** Reports exact window-space center of the hero emblem for the TypeGPU cymatic rings. */
+  onRingAnchorChange?: (anchor: WelcomeRingAnchor) => void;
+  /** Shown only under reduced motion or WebGPU fallback. */
+  showStaticFallbackRing?: boolean;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
   onBegin: () => void;
 };
 
-export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
-  const { height: SCREEN_HEIGHT } = useWindowDimensions();
+export default function WelcomeScreen({
+  theme,
+  isDarkMode,
+  transitionProgress,
+  onRingAnchorChange,
+  showStaticFallbackRing = false,
+  onPressIn,
+  onPressOut,
+  onBegin,
+}: WelcomeScreenProps) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
 
-  // ─── Animated values ───────────────────────────────────────────
-  const titleTranslateY = useSharedValue(0);
-  const titleOpacity = useSharedValue(1);
-  const subtitleTranslateY = useSharedValue(0);
-  const subtitleOpacity = useSharedValue(1);
-  const cardTranslateY = useSharedValue(0);
-  const cardOpacity = useSharedValue(1);
-  const shimmerTranslateX = useSharedValue(-200);
-  const chevronTranslateY = useSharedValue(0);
+  const heroAnchorRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const begunRef = useRef(false);
+  const shimmerTranslateX = useSharedValue(-220);
 
-  // Chevron bob: 0 → 4px and back, forever. Same curve the old EaseView
-  // used ('easeInOut' = cubic-bezier(0.42, 0, 0.58, 1)).
-  React.useEffect(() => {
-    if (reducedMotion) {
-      cancelAnimation(chevronTranslateY);
-      chevronTranslateY.set(0);
-      return;
-    }
-    chevronTranslateY.set(
-      withRepeat(
-        withTiming(4, { duration: CHEVRON_BOUNCE_DURATION, easing: CHEVRON_EASE }),
-        -1,
-        true,
-      ),
-    );
-    return () => cancelAnimation(chevronTranslateY);
-  }, [chevronTranslateY, reducedMotion]);
+  const ringRadius = Math.min(screenWidth * 0.36, screenHeight * 0.19, 148);
 
-  const animatedChevronStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: chevronTranslateY.get() }],
-  }));
+  const measureHeroAnchor = useCallback(() => {
+    const node = heroAnchorRef.current;
+    if (!node || !onRingAnchorChange) return;
+    node.measureInWindow((x, y, width, height) => {
+      if (width <= 0 || height <= 0) return;
+      onRingAnchorChange({
+        x: x + width * 0.5,
+        y: y + height * 0.5,
+        radius: ringRadius,
+      });
+    });
+  }, [onRingAnchorChange, ringRadius]);
 
-  const beginTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const exitingRef = React.useRef(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(measureHeroAnchor);
+    return () => cancelAnimationFrame(raf);
+  }, [measureHeroAnchor, screenWidth, screenHeight]);
 
-  React.useEffect(() => {
-    return () => {
-      if (beginTimerRef.current) clearTimeout(beginTimerRef.current);
-    };
-  }, []);
-
-  React.useEffect(() => {
-    // Reduced motion: no looping shimmer — the static button stands alone.
+  useEffect(() => {
+    // Reduced motion: no looping shimmer — the static pill stands alone.
     if (reducedMotion) return;
     const timer = setTimeout(() => {
-      shimmerTranslateX.value = withRepeat(
-        withSequence(
-          withTiming(-200, { duration: 0 }),
-          withTiming(400, { duration: SHIMMER_SLIDE_DURATION, easing: Easing.linear }),
-          withTiming(400, { duration: SHIMMER_PAUSE_DURATION }),
+      shimmerTranslateX.set(
+        withRepeat(
+          withSequence(
+            withTiming(-220, { duration: 0 }),
+            withTiming(420, { duration: SHIMMER_SLIDE_DURATION, easing: Easing.linear }),
+            withTiming(420, { duration: SHIMMER_PAUSE_DURATION }),
+          ),
+          -1,
+          false,
         ),
-        -1,
-        false,
       );
     }, SHIMMER_START_DELAY);
 
@@ -103,135 +102,208 @@ export default function WelcomeScreen({ theme, onBegin }: WelcomeScreenProps) {
     };
   }, [shimmerTranslateX, reducedMotion]);
 
-  // ─── Animated styles ───────────────────────────────────────────
-  const animatedTitleStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: titleTranslateY.get() }],
-    opacity: titleOpacity.get(),
-  }));
+  // ─── UI-thread exit choreography synchronized to the GPU aperture morph ───
+  const animatedTitleStyle = useAnimatedStyle(() => {
+    const p = transitionProgress.get();
+    const t = Math.min(1, p / 0.42);
+    const eased = 1 - (1 - t) * (1 - t);
+    return {
+      opacity: 1 - eased,
+      transform: reducedMotion
+        ? []
+        : [{ translateY: -18 * eased }, { scale: 1 + 0.03 * eased }],
+    };
+  });
 
-  const animatedSubtitleStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: subtitleTranslateY.get() }],
-    opacity: subtitleOpacity.get(),
-  }));
+  const animatedSubtitleStyle = useAnimatedStyle(() => {
+    const p = transitionProgress.get();
+    const t = Math.min(1, p / 0.34);
+    const eased = 1 - (1 - t) * (1 - t);
+    return {
+      opacity: 1 - eased,
+      transform: reducedMotion ? [] : [{ translateY: -8 * eased }],
+    };
+  });
 
-  const animatedCardStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: cardTranslateY.get() }],
-    opacity: cardOpacity.get(),
-  }));
+  const animatedCtaStyle = useAnimatedStyle(() => {
+    const p = transitionProgress.get();
+    const t = Math.min(1, p / 0.36);
+    const eased = 1 - (1 - t) * (1 - t);
+    return {
+      opacity: 1 - eased,
+      transform: reducedMotion
+        ? []
+        : [{ translateY: 14 * eased }, { scale: 1 - 0.04 * eased }],
+    };
+  });
 
-
+  const animatedFallbackRingStyle = useAnimatedStyle(() => {
+    const p = transitionProgress.get();
+    const t = Math.min(1, p / 0.44);
+    return {
+      opacity: 1 - t,
+    };
+  });
 
   const animatedShimmerStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shimmerTranslateX.get() }],
   }));
 
-  // ─── Handle "Begin the Journey" ────────────────────────────────
-  const handleBegin = () => {
-    if (exitingRef.current) return;
-    exitingRef.current = true;
-    beginJourneyHaptic();
+  const handlePressIn = useCallback(() => {
+    if (begunRef.current) return;
+    softImpactHaptic();
+    onPressIn?.();
+  }, [onPressIn]);
 
-    // Reduced motion: keep the opacity state change, drop all translation.
-    if (reducedMotion) {
-      titleOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
-      subtitleOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
-      cardOpacity.set(withTiming(0, { duration: REDUCED_EXIT_FADE_DURATION }));
-      beginTimerRef.current = setTimeout(onBegin, REDUCED_EXIT_FADE_DURATION);
-      return;
-    }
+  const handlePressOut = useCallback(() => {
+    if (begunRef.current) return;
+    onPressOut?.();
+  }, [onPressOut]);
 
-    // Slide title up, subtitle up, card down — then notify parent.
-    titleTranslateY.set(withTiming(-200, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
-    titleOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
-    subtitleTranslateY.set(withTiming(-100, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
-    subtitleOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
-    cardTranslateY.set(withTiming(300, { duration: EXIT_SLIDE_DURATION, easing: EASE_GENTLE }));
-    cardOpacity.set(withTiming(0, { duration: EXIT_FADE_DURATION }));
+  const handleBegin = useCallback(() => {
+    if (begunRef.current) return;
+    begunRef.current = true;
+    onBegin();
+  }, [onBegin]);
 
-    beginTimerRef.current = setTimeout(onBegin, EXIT_SLIDE_DURATION);
-  };
+  const goldHairline = isDarkMode
+    ? 'rgba(255, 224, 150, 0.28)'
+    : 'rgba(138, 96, 26, 0.26)';
+  const ctaBorderColor = isDarkMode
+    ? 'rgba(255, 226, 158, 0.42)'
+    : 'rgba(142, 98, 26, 0.34)';
+  const ctaBackground = isDarkMode
+    ? 'rgba(3, 38, 46, 0.62)'
+    : 'rgba(232, 246, 248, 0.78)';
+  const shimmerColors = isDarkMode
+    ? ([
+        'rgba(255, 232, 175, 0)',
+        'rgba(255, 232, 175, 0.08)',
+        'rgba(255, 245, 214, 0.14)',
+        'rgba(255, 232, 175, 0.06)',
+        'rgba(255, 232, 175, 0)',
+      ] as const)
+    : ([
+        'rgba(180, 130, 40, 0)',
+        'rgba(180, 130, 40, 0.06)',
+        'rgba(255, 255, 255, 0.32)',
+        'rgba(180, 130, 40, 0.05)',
+        'rgba(180, 130, 40, 0)',
+      ] as const);
 
   return (
-    <>
-      {/* Title block */}
-      <View style={styles.content}>
-        <Animated.View style={[styles.titleContainer, animatedTitleStyle]}>
-          <Text style={[styles.title, { color: theme.text }]}>kriya</Text>
-          <Text style={[styles.tagline, { color: theme.textSecondary }]}>
-              ancient wisdom, modern rhythm
-          </Text>
-        </Animated.View>
+    <View style={styles.root}>
+      {/* Upper-center sacred hero — aligned right inside the TypeGPU cymatic ring */}
+      <View style={styles.heroStage}>
+        <View
+          ref={heroAnchorRef}
+          onLayout={measureHeroAnchor}
+          style={[
+            styles.heroAnchor,
+            { width: ringRadius * 2, height: ringRadius * 2 },
+          ]}
+        >
+          {showStaticFallbackRing && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.fallbackRing,
+                animatedFallbackRingStyle,
+                {
+                  width: ringRadius * 2,
+                  height: ringRadius * 2,
+                  borderRadius: ringRadius,
+                  borderColor: goldHairline,
+                },
+              ]}
+            />
+          )}
 
+          <Animated.View style={[styles.titleBlock, animatedTitleStyle]}>
+            <Text style={[styles.title, { color: theme.text }]}>kriya</Text>
+            <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+              ancient wisdom, modern rhythm
+            </Text>
+          </Animated.View>
+        </View>
+      </View>
+
+      {/* Lower quiet metadata & floating glass CTA */}
+      <View style={styles.footer}>
         <Animated.View
           style={[
-            styles.subtitleContainer,
+            styles.subtitlePill,
             animatedSubtitleStyle,
-            { borderColor: theme.text },
+            { borderColor: goldHairline },
           ]}
         >
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             free • offline • no signup • open source
           </Text>
         </Animated.View>
-      </View>
 
-      {/* Bottom card */}
-      <Animated.View
-        style={[
-          styles.bottomCard,
-          animatedCardStyle,
-          { backgroundColor: theme.cardBackground, height: SCREEN_HEIGHT * 0.3 },
-        ]}
-      >
-        <View style={styles.cardContent}>
-          {/* Static when reduced motion is on: the loop never starts. */}
-          <Animated.View style={[styles.arrowContainer, animatedChevronStyle]}>
-            <Feather name="chevrons-down" size={30} color={theme.arrowColor} />
-          </Animated.View>
-
+        <Animated.View style={[styles.ctaWrap, animatedCtaStyle]}>
           <PressableScale
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
             onPress={handleBegin}
             rippleColor="transparent"
+            accessibilityRole="button"
+            accessibilityLabel="Begin the Journey"
             style={[
               styles.actionButton,
-              { backgroundColor: theme.buttonBackground, borderColor: theme.border },
+              {
+                backgroundColor: ctaBackground,
+                borderColor: ctaBorderColor,
+                shadowColor: isDarkMode ? '#ffd87a' : '#7a5a1e',
+              },
             ]}
           >
-            <View style={styles.shimmerContainer}>
+            <View pointerEvents="none" style={styles.shimmerContainer}>
               <Animated.View style={[styles.shimmerOverlay, animatedShimmerStyle]}>
                 <LinearGradient
-                  colors={[
-                    'rgba(255, 255, 255, 0)',
-                    'rgba(255, 255, 255, 0.051)',
-                    'rgba(255, 255, 255, 0.051)',
-                    'rgba(255, 255, 255, 0.04)',
-                    'rgba(255, 255, 255, 0)',
-                  ]}
+                  colors={shimmerColors}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.shimmerGradient}
                 />
               </Animated.View>
             </View>
-            <Text style={[styles.buttonText, { color: theme.text }]}>Begin the Journey</Text>
-            {/* <Text style={styles.lotusIcon}>🪷</Text> */}
+            <Text style={[styles.buttonText, { color: theme.text }]}>
+              Begin the Journey
+            </Text>
           </PressableScale>
-        </View>
-      </Animated.View>
-    </>
+        </Animated.View>
+      </View>
+    </View>
   );
 }
 
-// ─── Styles ────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  content: {
+  root: {
     flex: 1,
-    justifyContent: 'space-evenly',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 40,
+    paddingHorizontal: 28,
   },
-  titleContainer: {
-    marginTop: -100,
+  heroStage: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingTop: 12,
+  },
+  heroAnchor: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fallbackRing: {
+    position: 'absolute',
+    borderWidth: 1,
+  },
+  titleBlock: {
+    alignItems: 'center',
+    marginBottom: 8,
   },
   title: {
     fontSize: 80,
@@ -240,92 +312,70 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     letterSpacing: 2,
     fontWeight: '200',
-    textShadowColor: 'rgba(0, 0, 0, 0.25)',
+    textShadowColor: 'rgba(0, 0, 0, 0.22)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 12,
   },
   tagline: {
-    fontSize: 12,
+    fontSize: 12.5,
     textAlign: 'center',
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
     fontWeight: '400',
-    marginTop: 10,
+    marginTop: 8,
     fontFamily: 'Source Serif Pro',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowColor: 'rgba(0, 0, 0, 0.25)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
-  subtitleContainer: {
-    padding: 10,
+  footer: {
+    width: '100%',
     alignItems: 'center',
-    borderWidth: 0.5,
-    borderRadius: 30,
-    paddingHorizontal: 13,
-    marginBottom: 10,
+    paddingBottom: 38,
+    gap: 24,
+  },
+  subtitlePill: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    borderWidth: 0.75,
+    borderRadius: 999,
   },
   subtitle: {
-    fontSize: 8,
+    fontSize: 8.5,
     textAlign: 'center',
-    letterSpacing: 1,
+    letterSpacing: 1.1,
     fontWeight: '300',
     fontFamily: 'Space Mono',
   },
-  bottomCard: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    overflow: 'hidden',
-  },
-  cardContent: {
-    flex: 1,
-    justifyContent: 'center',
+  ctaWrap: {
     alignItems: 'center',
-    paddingHorizontal: 40,
-    paddingVertical: 40,
-
-  },
-  arrowContainer: {
-    alignItems: 'center',
-
-
   },
   actionButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 29,
-    borderWidth: 1.25,
-    marginTop: 16,
-    marginBottom: 34,
+    minHeight: 52,
+    paddingHorizontal: 36,
+    paddingVertical: 15,
+    borderRadius: 999,
+    borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
-    shadowColor: '#00fff783',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 7,
-    elevation: 6,
-    transform: [{ translateY: -2 }],
-
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    elevation: 4,
   },
   shimmerContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFill,
     overflow: 'hidden',
-    borderRadius: 25,
+    borderRadius: 999,
   },
   shimmerOverlay: {
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: 100,
+    width: 110,
     transform: [{ skewX: '-15deg' }],
   },
   shimmerGradient: {
@@ -334,9 +384,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: 13,
-    letterSpacing: 2,
-
+    letterSpacing: 2.1,
     fontFamily: 'Space Mono',
-
   },
 });

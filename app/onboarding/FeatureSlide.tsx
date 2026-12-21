@@ -1,8 +1,20 @@
-import React from 'react';
-import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  Linking,
+  useWindowDimensions,
+} from 'react-native';
 import Feather from "@react-native-vector-icons/feather/static";
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import type { FeatureStep as FeatureStepType, Theme } from '../../lib/onboarding/constants';
 import type { VideoPlayer } from 'expo-video';
@@ -10,11 +22,22 @@ import type { VideoPlayer } from 'expo-video';
 const SARVAM_URL = 'https://www.sarvam.ai/';
 const VAGDHENU_URL = 'https://prathosh.in/vagdhenu/';
 
+export type VideoRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 type FeatureSlideProps = {
   step: FeatureStepType;
   theme: Theme;
   isActive: boolean;
   player?: VideoPlayer | null;
+  /** Optional shared 0->1 reveal progress driven by the Welcome -> Slides morph. */
+  entranceProgress?: SharedValue<number>;
+  /** Reports exact resting window-space rect of the square video frame. */
+  onVideoRectChange?: (rect: VideoRect) => void;
 };
 
 /** Inline replica of the "View in English" toggle pill */
@@ -79,7 +102,7 @@ function LazyVideo({ videoUrl, isActive }: { videoUrl: string; isActive: boolean
     p.audioMixingMode = 'mixWithOthers';
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isActive) {
       player.play();
     } else {
@@ -107,8 +130,34 @@ function LazyVideo({ videoUrl, isActive }: { videoUrl: string; isActive: boolean
   );
 }
 
-export default function FeatureSlide({ step, theme, isActive, player: preloadedPlayer }: FeatureSlideProps) {
-  React.useEffect(() => {
+export default function FeatureSlide({
+  step,
+  theme,
+  isActive,
+  player: preloadedPlayer,
+  entranceProgress,
+  onVideoRectChange,
+}: FeatureSlideProps) {
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
+  const videoSlotRef = useRef<React.ComponentRef<typeof View> | null>(null);
+
+  const measureVideoSlot = useCallback(() => {
+    const node = videoSlotRef.current;
+    if (!node || !onVideoRectChange) return;
+    node.measureInWindow((x, y, width, height) => {
+      if (width <= 0 || height <= 0) return;
+      onVideoRectChange({ x, y, width, height });
+    });
+  }, [onVideoRectChange]);
+
+  useEffect(() => {
+    if (!onVideoRectChange) return;
+    const raf = requestAnimationFrame(measureVideoSlot);
+    return () => cancelAnimationFrame(raf);
+  }, [measureVideoSlot, onVideoRectChange, windowWidth, windowHeight]);
+
+  useEffect(() => {
     if (!preloadedPlayer || !step.videoUrl) return;
 
     if (isActive) {
@@ -128,32 +177,82 @@ export default function FeatureSlide({ step, theme, isActive, player: preloadedP
     };
   }, [isActive, preloadedPlayer, step.videoUrl]);
 
+  const animatedMediaStyle = useAnimatedStyle(() => {
+    if (!entranceProgress) return { opacity: 1 };
+    const p = entranceProgress.get();
+    if (reducedMotion) {
+      const t = Math.max(0, Math.min(1, p));
+      return { opacity: t };
+    }
+    // Emerges cleanly inside the morphing golden aperture from 0.24 -> 0.84.
+    const raw = Math.max(0, Math.min(1, (p - 0.24) / 0.60));
+    const eased = 1 - (1 - raw) * (1 - raw) * (1 - raw);
+    return {
+      opacity: eased,
+      transform: [
+        { translateY: (1 - eased) * 10 },
+        { scale: 0.94 + 0.06 * eased },
+      ],
+    };
+  });
+
+  const animatedTextStyle = useAnimatedStyle(() => {
+    if (!entranceProgress) return { opacity: 1 };
+    const p = entranceProgress.get();
+    if (reducedMotion) {
+      const t = Math.max(0, Math.min(1, p));
+      return { opacity: t };
+    }
+    // Glides up softly ~60ms behind the video aperture (0.38 -> 0.92).
+    const raw = Math.max(0, Math.min(1, (p - 0.38) / 0.54));
+    const eased = 1 - (1 - raw) * (1 - raw) * (1 - raw);
+    return {
+      opacity: eased,
+      transform: [{ translateY: (1 - eased) * 16 }],
+    };
+  });
+
   const isDark = theme.text === 'white';
   const hasPlaceholders = step.description.includes('{{');
+  const frameBorderColor = isDark
+    ? 'rgba(255, 232, 178, 0.22)'
+    : 'rgba(138, 96, 26, 0.18)';
 
   return (
     <View style={styles.container}>
-      {/* Video section — fixed in the upper area */}
+      {/* Video section — fixed in the upper area; untransformed slot provides exact GPU morph target */}
       <View style={styles.mediaSection}>
         {step.videoUrl ? (
-          <View style={styles.videoContainer}>
-            {preloadedPlayer ? (
-              <VideoView
-                style={styles.video}
-                player={preloadedPlayer}
-                nativeControls={false}
-                allowsPictureInPicture={false}
-                surfaceType="textureView"
-              />
-            ) : (
-              <LazyVideo videoUrl={step.videoUrl} isActive={isActive} />
-            )}
+          <View
+            ref={videoSlotRef}
+            onLayout={onVideoRectChange ? measureVideoSlot : undefined}
+            style={styles.videoSlot}
+          >
+            <Animated.View
+              style={[
+                styles.videoContainer,
+                { borderColor: frameBorderColor },
+                animatedMediaStyle,
+              ]}
+            >
+              {preloadedPlayer ? (
+                <VideoView
+                  style={styles.video}
+                  player={preloadedPlayer}
+                  nativeControls={false}
+                  allowsPictureInPicture={false}
+                  surfaceType="textureView"
+                />
+              ) : (
+                <LazyVideo videoUrl={step.videoUrl} isActive={isActive} />
+              )}
+            </Animated.View>
           </View>
         ) : null}
       </View>
 
       {/* Text section — independent from media */}
-      <View style={styles.textSection}>
+      <Animated.View style={[styles.textSection, animatedTextStyle]}>
         <Text style={[styles.title, { color: theme.text }]}>{step.title}</Text>
 
         {step.showSarvamLogo && (
@@ -200,7 +299,7 @@ export default function FeatureSlide({ step, theme, isActive, player: preloadedP
             {step.description}
           </Text>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -216,10 +315,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  videoContainer: {
+  videoSlot: {
     width: '100%',
     aspectRatio: 1,
+  },
+  videoContainer: {
+    flex: 1,
     borderRadius: 16,
+    borderWidth: 1,
     overflow: 'hidden',
   },
   video: {
@@ -242,7 +345,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 16,
     marginLeft: 2,
-    marginBottom:2,
+    marginBottom: 2,
     transform: [{ translateY: 3 }],
   },
   poweredByRow: {
@@ -268,8 +371,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     lineHeight: 26,
-fontFamily:"Source Serif Pro"
-
+    fontFamily: 'Source Serif Pro',
   },
   // ─── Inline button replicas ──────────────────────────────
   inlineToggleButton: {

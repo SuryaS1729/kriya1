@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useVideoPlayer } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import type * as images from '@typegpu/kit/images';
 import {
@@ -27,7 +26,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import BlurBackground from '../../components/BlurBackground';
 import { useKriya } from '../../lib/store';
 import {
   beginJourneyHaptic,
@@ -40,8 +38,6 @@ import {
   themes,
   CONTEMPLATION_DELAY,
   GITA_IMAGE_URL,
-  ADD_TASKS_VIDEO_URL,
-  COMPLETE_TASKS_VIDEO_URL,
   VOICE_BY_SARVAM_VIDEO_URL,
   AUDIO_FADE_OUT_DURATION,
   onboardingSteps,
@@ -52,6 +48,14 @@ import OnboardingPager from './OnboardingPager';
 import LoadingScreen from './LoadingScreen';
 
 type Phase = 'welcome' | 'transitioning' | 'onboarding' | 'loading';
+
+// Static sacred-water teal backdrop behind onboarding — replaces Skia
+// BlurBackground so WebGPU caustics/particles and VideoView never compete
+// with a 60fps blur canvas on fresh installs.
+const TEAL_GRADIENT = {
+  dark: ['#0b5868', '#073c49', '#03232c'] as const,
+  light: ['#d8f0f4', '#b6e0e6', '#94cbd4'] as const,
+};
 
 // ─── Teal → slate hand-off ─────────────────────────────────────────
 // Onboarding opens in teal and drifts toward the main app's slate-blue
@@ -134,34 +138,6 @@ export default function Onboarding() {
   // ─── Audio ─────────────────────────────────────────────────────
   const { fadeOut, setDucked } = useAmbientAudio();
 
-  // ─── Asset prefetch ────────────────────────────────────────────
-  // Create video players while the user is still on the welcome screen,
-  // and keep OnboardingPager staged underneath so VideoView's textureView is
-  // already attached and decoded before the Breath & Focus Pull reveals it.
-  const addTasksPlayer = useVideoPlayer(ADD_TASKS_VIDEO_URL, (p) => {
-    p.loop = true;
-    p.muted = true;
-    p.audioMixingMode = 'mixWithOthers';
-  });
-  const completeTasksPlayer = useVideoPlayer(COMPLETE_TASKS_VIDEO_URL, (p) => {
-    p.loop = true;
-    p.muted = true;
-    p.audioMixingMode = 'mixWithOthers';
-  });
-  const voicePlayer = useVideoPlayer(VOICE_BY_SARVAM_VIDEO_URL, (p) => {
-    p.loop = true;
-    p.audioMixingMode = 'mixWithOthers';
-  });
-
-  const players = useMemo(
-    () => ({
-      [ADD_TASKS_VIDEO_URL]: addTasksPlayer,
-      [COMPLETE_TASKS_VIDEO_URL]: completeTasksPlayer,
-      [VOICE_BY_SARVAM_VIDEO_URL]: voicePlayer,
-    }),
-    [addTasksPlayer, completeTasksPlayer, voicePlayer],
-  );
-
   // Reveal onboarding from the native splash (fresh installs land here).
   useEffect(() => {
     hideSplash();
@@ -180,11 +156,16 @@ export default function Onboarding() {
     return () => cancelAnimationFrame(raf);
   }, [measureRootOrigin, screenWidth, screenHeight]);
 
-  // Decode the Partha-Sarathi painting into a WebGPU-ready ImageBitmap during
-  // welcome so the GPU particle reveal starts immediately on the loading screen.
-  // Also prefetch for React Native's Image cache (used under reduced motion).
+  // Decode the Partha-Sarathi painting once the user begins the journey (leaves
+  // Welcome's bandwidth & CPU free for ambient audio, WebGPU caustics, and Slide 1).
+  // Under reduced motion, only prefetch for React Native's static <Image>.
+  const hasBegun = phase !== 'welcome';
   useEffect(() => {
-    RNImage.prefetch(GITA_IMAGE_URL).catch(() => {});
+    if (!hasBegun) return;
+    if (reducedMotion) {
+      RNImage.prefetch(GITA_IMAGE_URL).catch(() => {});
+      return;
+    }
     let active = true;
     loadPaintingPicture(GITA_IMAGE_URL)
       .then((pic) => {
@@ -196,7 +177,7 @@ export default function Onboarding() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hasBegun, reducedMotion]);
 
   const handleCtaAnchorChange = useCallback((next: WelcomeCtaAnchor) => {
     setCtaAnchor((prev) =>
@@ -315,16 +296,11 @@ export default function Onboarding() {
   }, []);
 
   const finishOnboarding = useCallback(() => {
-    try {
-      addTasksPlayer.pause();
-      completeTasksPlayer.pause();
-      voicePlayer.pause();
-    } catch {
-      // Players may already be released.
-    }
+    // Switching phase to 'loading' unmounts OnboardingPager and releases
+    // all active video players before LoadingScreen mounts its WebGPU stage.
     setPhase('loading');
     setDucked(false);
-  }, [addTasksPlayer, completeTasksPlayer, voicePlayer, setDucked]);
+  }, [setDucked]);
 
   // Starts the contemplation countdown only after the user swipes up and the
   // suspended gold dust coalesces into "Partha-Sarathi".
@@ -400,11 +376,12 @@ export default function Onboarding() {
     >
       <StatusBar hidden />
 
-      <View style={StyleSheet.absoluteFill}>
-        <BlurBackground vivid />
-      </View>
-
-      <View style={[styles.overlay, { backgroundColor: theme.overlay }]} />
+      <LinearGradient
+        colors={isDarkMode ? TEAL_GRADIENT.dark : TEAL_GRADIENT.light}
+        start={{ x: 0.15, y: 0 }}
+        end={{ x: 0.85, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
 
       <Animated.View pointerEvents="none" style={[styles.overlay, slateStyle]}>
         <LinearGradient
@@ -422,6 +399,7 @@ export default function Onboarding() {
             ctaCenterX={ctaCenterX}
             ctaCenterY={ctaCenterY}
             isDarkMode={isDarkMode}
+            maxFps={phase === 'onboarding' ? 30 : 60}
             controllerRef={causticsControllerRef}
             onError={handleCausticsGpuError}
           />
@@ -442,7 +420,6 @@ export default function Onboarding() {
                 selectedTime={selectedTime}
                 showPicker={showPicker}
                 isSavingReminder={isSavingReminder}
-                players={players}
                 onValueChange={handleValueChange}
                 onDismiss={handleDismiss}
                 onOpenTimePicker={handleOpenTimePicker}

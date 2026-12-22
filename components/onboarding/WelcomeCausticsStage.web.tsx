@@ -14,15 +14,21 @@ const WelcomeCausticsStage = React.memo(function WelcomeCausticsStage({
   ctaCenterX,
   ctaCenterY,
   isDarkMode,
+  maxFps = 60,
   controllerRef,
   onFocusPullComplete,
   onError,
 }: WelcomeCausticsStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostedRef = useRef<web.Hosted<WelcomeCausticsScene> | null>(null);
+  const maxFpsRef = useRef(maxFps);
   const onCompleteRef = useRef(onFocusPullComplete);
   const onErrorRef = useRef(onError);
   const controllerRefLocal = useRef(controllerRef);
+
+  useEffect(() => {
+    maxFpsRef.current = maxFps;
+  }, [maxFps]);
 
   useEffect(() => {
     onCompleteRef.current = onFocusPullComplete;
@@ -60,7 +66,8 @@ const WelcomeCausticsStage = React.memo(function WelcomeCausticsStage({
       {
         canvas,
         alphaMode: 'premultiplied',
-        maxPixelRatio: 2,
+        maxPixelRatio: 1.25,
+        maxRate: () => maxFpsRef.current,
         onError: (err) => {
           if (__DEV__) {
             console.warn('[WelcomeCausticsStage] WebGPU scene error:', err);

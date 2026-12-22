@@ -2,7 +2,7 @@
 // Runs on the JS thread (`on: 'js'`) with transparent premultiplied compositing
 // right above BlurBackground + slate overlay.
 import { useScene } from '@typegpu/kit/native/react';
-import React, { useEffect, type RefObject } from 'react';
+import React, { useEffect, useRef, type RefObject } from 'react';
 import { StyleSheet } from 'react-native';
 import { Canvas } from 'react-native-webgpu';
 import { createWelcomeCausticsScene } from './welcomeCausticsScene';
@@ -20,6 +20,8 @@ export type WelcomeCausticsStageProps = {
   ctaCenterX: number;
   ctaCenterY: number;
   isDarkMode: boolean;
+  /** Caps GPU frame rate (e.g., 60 on Welcome, 30 in ambient slide mode). */
+  maxFps?: number;
   controllerRef?: RefObject<WelcomeCausticsController | null>;
   onFocusPullComplete?: () => void;
   onError?: () => void;
@@ -31,10 +33,16 @@ const WelcomeCausticsStage = React.memo(function WelcomeCausticsStage({
   ctaCenterX,
   ctaCenterY,
   isDarkMode,
+  maxFps = 60,
   controllerRef,
   onFocusPullComplete,
   onError,
 }: WelcomeCausticsStageProps) {
+  const maxFpsRef = useRef(maxFps);
+  useEffect(() => {
+    maxFpsRef.current = maxFps;
+  }, [maxFps]);
+
   const { canvas, scene, error } = useScene(
     createWelcomeCausticsScene,
     {
@@ -48,7 +56,8 @@ const WelcomeCausticsStage = React.memo(function WelcomeCausticsStage({
     {
       on: 'js',
       alphaMode: 'premultiplied',
-      maxPixelRatio: 2,
+      maxPixelRatio: 1.25,
+      maxRate: () => maxFpsRef.current,
     },
   );
 

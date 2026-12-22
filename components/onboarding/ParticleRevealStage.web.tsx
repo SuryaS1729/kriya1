@@ -23,6 +23,7 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
 }: ParticleRevealStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostedRef = useRef<web.Hosted<ParticleRevealScene> | null>(null);
+  const settledRef = useRef(false);
   const onFormedRef = useRef(onFormed);
   const onErrorRef = useRef(onError);
   const controllerRefLocal = useRef(controllerRef);
@@ -57,11 +58,17 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
       return;
     }
 
+    settledRef.current = false;
+
     const hosted = web.host(
       createParticleRevealScene,
       {
         ...initialOptionsRef.current,
         onFormed: () => onFormedRef.current?.(),
+        onSettled: () => {
+          settledRef.current = true;
+          hostedRef.current?.pause();
+        },
       },
       {
         canvas,
@@ -90,7 +97,7 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
     }
 
     const onVisibilityChange = () => {
-      if (document.hidden) hosted.pause();
+      if (document.hidden || settledRef.current) hosted.pause();
       else hosted.resume();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);

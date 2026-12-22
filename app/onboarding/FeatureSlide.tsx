@@ -34,6 +34,10 @@ type FeatureSlideProps = {
   theme: Theme;
   isActive: boolean;
   player?: VideoPlayer | null;
+  /** Gates mounting the native VideoView/ExoPlayer so off-screen slides don't hold decoders. */
+  shouldMountVideo?: boolean;
+  /** Mutes silent demo loops while keeping voiceover slides audible. */
+  muted?: boolean;
   /** Optional shared 0->1 reveal progress driven by the Welcome -> Slides morph. */
   entranceProgress?: SharedValue<number>;
   /** Reports exact resting window-space rect of the square video frame. */
@@ -95,20 +99,35 @@ function RichDescription({
   );
 }
 
-/** Only mounted if no preloaded player was handed down from Onboarding. */
-function LazyVideo({ videoUrl, isActive }: { videoUrl: string; isActive: boolean }) {
+/** Mounts a scoped VideoPlayer that automatically releases when unmounted. */
+function LazyVideo({
+  videoUrl,
+  isActive,
+  muted,
+}: {
+  videoUrl: string;
+  isActive: boolean;
+  muted: boolean;
+}) {
   const player = useVideoPlayer(videoUrl, (p) => {
     p.loop = true;
+    p.muted = muted;
     p.audioMixingMode = 'mixWithOthers';
   });
+  const wasActiveRef = useRef(false);
 
   useEffect(() => {
     if (isActive) {
+      wasActiveRef.current = true;
       player.play();
-    } else {
-      player.pause();
-      player.replay();
-      player.pause();
+    } else if (wasActiveRef.current) {
+      wasActiveRef.current = false;
+      try {
+        player.pause();
+        player.currentTime = 0;
+      } catch {
+        // Player may already be released.
+      }
     }
     return () => {
       try {
@@ -135,12 +154,15 @@ export default function FeatureSlide({
   theme,
   isActive,
   player: preloadedPlayer,
+  shouldMountVideo = true,
+  muted = false,
   entranceProgress,
   onVideoRectChange,
 }: FeatureSlideProps) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const videoSlotRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const preloadedWasActiveRef = useRef(false);
 
   const measureVideoSlot = useCallback(() => {
     const node = videoSlotRef.current;
@@ -161,11 +183,16 @@ export default function FeatureSlide({
     if (!preloadedPlayer || !step.videoUrl) return;
 
     if (isActive) {
+      preloadedWasActiveRef.current = true;
       preloadedPlayer.play();
-    } else {
-      preloadedPlayer.pause();
-      preloadedPlayer.replay();
-      preloadedPlayer.pause();
+    } else if (preloadedWasActiveRef.current) {
+      preloadedWasActiveRef.current = false;
+      try {
+        preloadedPlayer.pause();
+        preloadedPlayer.currentTime = 0;
+      } catch {
+        // Player may already be released.
+      }
     }
 
     return () => {
@@ -243,9 +270,9 @@ export default function FeatureSlide({
                   allowsPictureInPicture={false}
                   surfaceType="textureView"
                 />
-              ) : (
-                <LazyVideo videoUrl={step.videoUrl} isActive={isActive} />
-              )}
+              ) : shouldMountVideo ? (
+                <LazyVideo videoUrl={step.videoUrl} isActive={isActive} muted={muted} />
+              ) : null}
             </Animated.View>
           </View>
         ) : null}

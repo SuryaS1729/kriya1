@@ -555,6 +555,7 @@ export interface ParticleRevealSceneOptions {
   readonly finalOpacity: number;
   readonly isDarkMode: boolean;
   readonly onFormed?: () => void;
+  readonly onSettled?: () => void;
 }
 
 type RevealMode = 'suspended' | 'dragging' | 'returning' | 'committing' | 'formed';
@@ -655,6 +656,7 @@ export async function createParticleRevealScene(
   let targetProgress = 0;
   let elapsedSec = 0;
   let notifiedFormed = false;
+  let notifiedSettled = false;
   let sheenClock = -1; // < 0 until formation triggers the pristine sheen sweep
 
   function beginDrag() {
@@ -837,6 +839,19 @@ export async function createParticleRevealScene(
     }
 
     pass.end();
+
+    // Once the painting has fully formed and the sheen sweep has completed,
+    // nothing in the scene changes anymore — let the host pause rendering.
+    if (
+      !notifiedSettled &&
+      mode === 'formed' &&
+      sheenProgress >= 1 &&
+      dustOpacity <= 0 &&
+      sparkleOpacity <= 0
+    ) {
+      notifiedSettled = true;
+      options.onSettled?.();
+    }
   }
 
   function destroy() {

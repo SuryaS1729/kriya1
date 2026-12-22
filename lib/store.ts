@@ -14,7 +14,7 @@ import {
 } from './tasks';
 import { startOfDayMs } from './date';
 import { getTotalShlokas } from './shloka';
-import { ensureAndroidNotificationChannel } from './reminders';
+import { ANDROID_CHANNEL_ID, ensureAndroidNotificationChannel } from './reminders';
 import { currentShlokaIndex, getLinkedText, migrateToPerTextCounts, setLinkedText as dbSetLinkedText, textIndex } from './progress';
 import { isDbReady } from './dbReady';
 import type { ShlokaRow } from './shloka';
@@ -233,6 +233,7 @@ async function scheduleDailyReminder(hour: number, minute: number, skipIfMatchin
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: reminderHour,
       minute: reminderMinute,
+      ...(Platform.OS === 'android' && { channelId: ANDROID_CHANNEL_ID }),
     },
   });
 }

@@ -26,10 +26,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { VideoPlayer } from 'expo-video';
 import {
   onboardingSteps,
   Theme,
+  VOICE_BY_SARVAM_VIDEO_URL,
 } from '../../lib/onboarding/constants';
 import FeatureSlide, { type VideoRect } from './FeatureSlide';
 import ReminderSlide from './ReminderSlide';
@@ -67,7 +67,6 @@ type OnboardingPagerProps = {
   selectedTime: Date;
   showPicker: boolean;
   isSavingReminder: boolean;
-  players?: Record<string, VideoPlayer | null>;
   onValueChange: (event: any, date: Date) => void;
   onDismiss: () => void;
   onOpenTimePicker: () => void;
@@ -92,7 +91,6 @@ export default function OnboardingPager({
   selectedTime,
   showPicker,
   isSavingReminder,
-  players,
   onValueChange,
   onDismiss,
   onOpenTimePicker,
@@ -364,7 +362,12 @@ export default function OnboardingPager({
                     step={step}
                     theme={theme}
                     isActive={isSlidesActive && index === currentPage}
-                    player={step.videoUrl ? players?.[step.videoUrl] ?? null : null}
+                    shouldMountVideo={
+                      index === 0
+                        ? !isSlidesActive || currentPage <= 1
+                        : isSlidesActive && Math.abs(index - currentPage) <= 1
+                    }
+                    muted={step.videoUrl !== VOICE_BY_SARVAM_VIDEO_URL}
                     entranceProgress={index === 0 ? entranceProgress : undefined}
                     onVideoRectChange={index === 0 ? onFirstVideoRectChange : undefined}
                   />

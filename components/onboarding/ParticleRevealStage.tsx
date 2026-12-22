@@ -3,7 +3,7 @@
 // transparent premultiplied compositing over Kriya's BlurBackground.
 import type * as images from '@typegpu/kit/images';
 import { useScene } from '@typegpu/kit/native/react';
-import React, { useEffect, type RefObject } from 'react';
+import React, { useCallback, useEffect, useState, type RefObject } from 'react';
 import { StyleSheet } from 'react-native';
 import { Canvas } from 'react-native-webgpu';
 import {
@@ -45,6 +45,9 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
   onFormed,
   onError,
 }: ParticleRevealStageProps) {
+  const [settled, setSettled] = useState(false);
+  const handleSettled = useCallback(() => setSettled(true), []);
+
   const { canvas, scene, error } = useScene(
     createParticleRevealScene,
     {
@@ -57,9 +60,11 @@ const ParticleRevealStage = React.memo(function ParticleRevealStage({
       finalOpacity,
       isDarkMode,
       onFormed,
+      onSettled: handleSettled,
     },
     {
       on: 'js',
+      paused: settled,
       alphaMode: 'premultiplied',
       maxPixelRatio: 2,
     },

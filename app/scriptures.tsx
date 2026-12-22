@@ -3,7 +3,7 @@
 // task unlocks its next verse; see lib/progress.ts). Always dark: the gold
 // models are lit for a dark stage. Everything around them uses the app's
 // dark blue language (History's background, accents and selected states).
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -61,6 +61,8 @@ export default function ScripturesScreen() {
   });
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [gpuFailed, setGpuFailed] = useState(false);
+  const handleGpuError = useCallback(() => setGpuFailed(true), []);
   const current = SCRIPTURES[index];
   const isLinked = current.slug != null && current.slug === linkedText;
 
@@ -160,8 +162,14 @@ export default function ScripturesScreen() {
 
         {/* 3D stage */}
         <View style={{ height: stageHeight }}>
-          <ScriptureStage models={MODELS} activeIndex={index} />
-          {current.model == null && (
+          {!gpuFailed && (
+            <ScriptureStage
+              models={MODELS}
+              activeIndex={index}
+              onError={handleGpuError}
+            />
+          )}
+          {(current.model == null || gpuFailed) && (
             <Animated.View
               key={`ph-${index}`}
               entering={FadeIn.duration(500).delay(220).easing(EASE_OUT)}

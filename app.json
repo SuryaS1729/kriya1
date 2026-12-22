@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kriya",
     "slug": "kriya",
-    "version": "3.0.1",
+    "version": "3.1.0",
     "scheme": "acme",
     "icon": "./assets/icons/adaptive/icon-full.png",
     "userInterfaceStyle": "automatic",
@@ -227,11 +227,11 @@
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",

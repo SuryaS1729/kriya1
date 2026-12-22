@@ -18,10 +18,12 @@ export function ScriptureStage({
   models,
   activeIndex,
   style,
+  onError,
 }: {
   models: (number | null)[];
   activeIndex: number;
   style?: ViewStyle;
+  onError?: () => void;
 }) {
   const isFocused = useIsScreenFocused();
   const reducedMotion = useReducedMotion();
@@ -34,8 +36,13 @@ export function ScriptureStage({
   const modelsRef = useRef(models);
   const initialIndexRef = useRef(activeIndex);
   const initialSizeRef = useRef<{ width: number; height: number } | null>(null);
+  const onErrorRef = useRef(onError);
   const revealedRef = useRef(false);
   const opacity = useSharedValue(0);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   const canvasRef = useCallback((node: CanvasRef | null) => {
     setCanvasEl(node);
@@ -62,6 +69,7 @@ export function ScriptureStage({
       })
       .catch((err) => {
         if (__DEV__) console.warn('[ScriptureStage] GPU root init failed:', err);
+        if (alive) onErrorRef.current?.();
       });
     return () => {
       alive = false;
@@ -82,7 +90,10 @@ export function ScriptureStage({
     const initialSize = initialSizeRef.current;
     if (!root || !canvasEl || !hasSize || !initialSize) return;
     const context = canvasEl.getContext('webgpu');
-    if (!context) return;
+    if (!context) {
+      onErrorRef.current?.();
+      return;
+    }
 
     revealedRef.current = false;
     opacity.set(0);
@@ -108,6 +119,7 @@ export function ScriptureStage({
         },
         onError: (err) => {
           if (__DEV__) console.warn('[ScriptureStage] WebGPU scene error:', err);
+          onErrorRef.current?.();
         },
       },
     );

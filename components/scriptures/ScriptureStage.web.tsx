@@ -9,19 +9,27 @@ export function ScriptureStage({
   models,
   activeIndex,
   style,
+  onError,
 }: {
   models: (number | null)[];
   activeIndex: number;
   style?: ViewStyle;
+  onError?: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostedRef = useRef<web.Hosted<ScriptureScene> | null>(null);
   const initialIndexRef = useRef(activeIndex);
   const modelsRef = useRef(models);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof navigator === 'undefined' || !('gpu' in navigator)) {
+      onErrorRef.current?.();
       return;
     }
 
@@ -34,6 +42,7 @@ export function ScriptureStage({
         maxPixelRatio: 2,
         onError: (err) => {
           if (__DEV__) console.warn('[ScriptureStage] WebGPU scene error:', err);
+          onErrorRef.current?.();
         },
       },
     );
